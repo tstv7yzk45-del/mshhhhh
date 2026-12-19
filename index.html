@@ -1,0 +1,3301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>msm</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-cosmos: #060914;
+      --bg-panel: rgba(13, 20, 40, 0.9);
+      --bg-card-dark: rgba(2, 6, 23, 0.74);
+      --border: rgba(148, 163, 184, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --shadow: 0 24px 60px rgba(2, 6, 23, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg-cosmos);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.55;
+      padding-bottom: 112px;
+    }
+
+    .cosmos-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(168, 85, 247, 0.24), transparent 44%),
+        radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.2), transparent 45%),
+        radial-gradient(circle at 52% 86%, rgba(251, 191, 36, 0.12), transparent 52%),
+        linear-gradient(165deg, #050811 0%, #0b1224 48%, #121836 100%);
+    }
+
+    .stars-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .star-dot {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: twinkle var(--dur, 4s) ease-in-out infinite;
+      opacity: var(--op, 0.7);
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: var(--op, 0.35); transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.35); }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 100%);
+      color: #090d16;
+    }
+
+    .btn-cosmic {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 55%, #ec4899 100%);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.72);
+      color: #e2e8f0;
+      border-color: var(--border);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: rgba(9, 14, 30, 0.96);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .bottom-nav-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 6), 1fr);
+      gap: 3px;
+    }
+
+    .bnav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 2px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bnav-btn .bnav-ico {
+      font-size: 17px;
+      line-height: 1.1;
+    }
+
+    .bnav-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #f8fafc;
+    }
+
+    .auth-shell {
+      max-width: 480px;
+      margin: 28px auto;
+      border-radius: 26px;
+      padding: 30px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .auth-header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .auth-header h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .auth-header p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .tab-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.75);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .tab-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #f8fafc;
+      color: #090d16;
+    }
+
+    .form-group { margin-bottom: 14px; }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(2, 6, 23, 0.72);
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .textarea { min-height: 80px; resize: vertical; }
+
+    .student-profile-banner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 82% 35%, rgba(168, 85, 247, 0.34), transparent 48%),
+        radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.26), transparent 52%),
+        linear-gradient(135deg, #070c1b 0%, #111b38 55%, #191334 100%);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .profile-bg-art {
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 210px;
+      height: 210px;
+      opacity: 0.25;
+      pointer-events: none;
+      animation: floatSlow 5.5s ease-in-out infinite;
+    }
+
+    .profile-content {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .profile-content { grid-template-columns: 1fr; }
+    }
+
+    .star-avatar-box {
+      width: 104px;
+      height: 104px;
+      border-radius: 24px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: grid;
+      place-items: center;
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+
+    .student-name-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .student-name-big {
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .level-emoji-badge {
+      font-size: 20px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+    }
+
+    .metrics-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .metric-chip {
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      min-width: 104px;
+    }
+
+    .metric-chip .k { font-size: 11px; color: var(--text-muted); display: block; }
+    .metric-chip .v { font-size: 16.5px; font-weight: 900; }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #fbbf24);
+      transition: width 0.35s ease;
+    }
+
+    .summary-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .sum-card {
+      padding: 15px;
+      border-radius: 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .sum-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .sum-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    .sum-val { font-size: 20px; font-weight: 900; }
+
+    .report-cta-card {
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+
+    .panel {
+      border-radius: 22px;
+      padding: 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.45);
+      margin-bottom: 18px;
+    }
+
+    .panel-title {
+      font-size: 17.5px;
+      font-weight: 900;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 920px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .question-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .q-chip {
+      min-width: 42px;
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: var(--bg-card-dark);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .q-chip.selected {
+      background: var(--rose);
+      border-color: var(--rose);
+      color: #090d16;
+    }
+
+    .q-chip.perfect-active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #090d16;
+    }
+
+    .student-link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(56, 189, 248, 0.55);
+      text-underline-offset: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .class-section-card {
+      border-radius: 20px;
+      padding: 18px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-bottom: 16px;
+    }
+
+    .class-student-item {
+      border-radius: 15px;
+      background: var(--bg-card-dark);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 13px 15px;
+      margin-bottom: 10px;
+    }
+
+    .class-student-item:last-child { margin-bottom: 0; }
+
+    .class-student-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .more-toggle-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px dashed rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.45);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .student-more-drawer {
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .report-seg-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.72);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .seg-btn {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: #f8fafc;
+      color: #090d16;
+    }
+
+    .report-jump-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .jump-chip {
+      padding: 11px 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-dark);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .jump-chip.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .sec-num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      margin-right: 8px;
+    }
+
+    .bar-row { margin-bottom: 11px; }
+
+    .bar-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .bar-bg {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .bar-fill-cyan { height: 100%; background: linear-gradient(90deg, #38bdf8, #6366f1); }
+    .bar-fill-emerald { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); }
+    .bar-fill-amber { height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .bar-fill-rose { height: 100%; background: linear-gradient(90deg, #f43f5e, #fb7185); }
+
+    .ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 13px;
+      border-radius: 16px;
+      background: var(--bg-card-dark);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 14px;
+    }
+
+    .score-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(#fbbf24 calc(var(--pct, 0) * 1%), rgba(51, 65, 85, 0.5) 0);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .score-ring::after {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      background: #090e1e;
+    }
+
+    .score-ring-inner {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      line-height: 1.1;
+    }
+
+    .three-boxes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 640px) {
+      .three-boxes-grid { grid-template-columns: 1fr; }
+    }
+
+    .mystery-box {
+      padding: 24px 16px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .mystery-box .box-icon { font-size: 42px; display: block; margin-bottom: 10px; }
+
+    .season-end-banner {
+      border-radius: 22px;
+      padding: 18px 20px;
+      background: linear-gradient(120deg, rgba(251, 191, 36, 0.2), rgba(168, 85, 247, 0.24));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .rank-table-wrap {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); }
+    th { background: rgba(2, 6, 23, 0.72); color: var(--text-muted); font-size: 12px; font-weight: 800; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .me-row { background: rgba(56, 189, 248, 0.12); }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.16);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .tag-amber { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+    .tag-cyan { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .tag-emerald { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+    .tag-rose { background: rgba(251, 113, 133, 0.18); color: #fda4af; }
+    .tag-violet { background: rgba(168, 85, 247, 0.22); color: #e9d5ff; }
+
+    .codex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .codex-card {
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--bg-card-dark);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .codex-card.current-stage { border-color: var(--cyan); }
+
+    .photo-thumb {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 12px;
+      margin-top: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      object-fit: contain;
+      background: #020617;
+    }
+
+    .empty-state {
+      padding: 22px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.45);
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      bottom: 84px;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #090d16;
+      font-weight: 800;
+      font-size: 13.5px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 85;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 22px;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: var(--shadow);
+    }
+
+    .dynamic-island-bar {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 55;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(5, 8, 18, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(16px);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+    }
+
+    .island-pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+      flex-shrink: 0;
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .heat-cell {
+      padding: 7px 4px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+
+    .rank-mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.72);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    @media print {
+      .bottom-nav, .toast-wrap, .dynamic-island-bar { display: none !important; }
+      body { background: #ffffff; color: #0f172a; padding-bottom: 0; }
+      .panel, .ring-wrap { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmos-bg"></div>
+  <div class="stars-layer" id="starsLayer"></div>
+
+  <div class="dynamic-island-bar" id="dynamicIslandBar"></div>
+  <main class="container" id="appRoot"></main>
+  <nav class="bottom-nav" id="bottomNav" style="display:none;"></nav>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeModalOnBackdrop(event)">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://rxylrqnaynjclrvwumxd.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_4qfL_sBswt3Azb_T-Nv_fQ_5AIwzYWr";
+    const SUPABASE_TABLE = "msm_store";
+    const SUPABASE_ROW_ID = "main_v1";
+
+    const CACHE_KEY = "msm_cosmos_studio_cache_v13";
+    const ACTIVE_TIMER_KEY = "msm_active_study_timer_v13";
+    const GRADE_OPTIONS = ["초5", "초6", "중1", "중2", "중3"];
+    const DEFAULT_SUBJECTS = ["수학", "영어", "과학", "국어"];
+
+    const SIX_PRIORITY = {
+      black_hole: 3,
+      neutron_star: 2,
+      supernova_explosion: 1
+    };
+
+    const STAR_STAGES = {
+      protostar: {
+        id: "protostar", level: 1, name: "원시별", emoji: "✨", minScore: 0,
+        route: "공통 시작 단계", desc: "우주 먼지와 가스가 모여 따뜻한 빛을 내기 시작한 아기 별입니다.",
+        colorA: "#fde68a", colorB: "#f59e0b"
+      },
+      main_sequence: {
+        id: "main_sequence", level: 2, name: "주계열성", emoji: "☀️", minScore: 6,
+        route: "공통 성장 단계", desc: "꾸준한 에너지로 환하게 빛나는 별입니다.",
+        colorA: "#fef08a", colorB: "#eab308"
+      },
+      red_giant: {
+        id: "red_giant", level: 3, name: "적색거성", emoji: "🔴", minScore: 10,
+        route: "분기 직전 단계", desc: "몸집이 커진 붉은 별입니다.",
+        colorA: "#fda4af", colorB: "#e11d48"
+      },
+      white_dwarf_4: {
+        id: "white_dwarf_4", level: 4, name: "백색왜성", emoji: "⚪", minScore: 16,
+        route: "연속 기록 끊김 루트", desc: "단단하고 하얗게 빛나는 백색왜성입니다.",
+        colorA: "#ffffff", colorB: "#94a3b8"
+      },
+      white_dwarf_5: {
+        id: "white_dwarf_5", level: 5, name: "고밀도 백색왜성", emoji: "💎", minScore: 23,
+        route: "연속 기록 끊김 루트", desc: "응축된 빛을 품은 백색왜성입니다.",
+        colorA: "#e0f2fe", colorB: "#60a5fa"
+      },
+      blue_supergiant: {
+        id: "blue_supergiant", level: 4, name: "청색초거성", emoji: "💫", minScore: 16,
+        route: "연속 기록 유지 루트", desc: "연속 기록을 이어온 학생이 오르는 푸른 초거성입니다.",
+        colorA: "#7dd3fc", colorB: "#2563eb"
+      },
+      supernova: {
+        id: "supernova", level: 5, name: "초신성", emoji: "🌟", minScore: 23,
+        route: "연속 기록 유지 루트", desc: "찬란한 에너지를 품은 초신성입니다.",
+        colorA: "#fef08a", colorB: "#f97316"
+      },
+      supernova_explosion: {
+        id: "supernova_explosion", level: 6, name: "초신성 폭발", emoji: "💥", minScore: 30,
+        route: "운명의 3상자 최종 6레벨", desc: "강렬한 빛으로 우주를 물들이는 초신성 폭발입니다.",
+        colorA: "#fde047", colorB: "#ef4444"
+      },
+      neutron_star: {
+        id: "neutron_star", level: 6, name: "중성자별", emoji: "🌌", minScore: 30,
+        route: "운명의 3상자 최종 6레벨", desc: "초고밀도 별빛을 내뿜는 중성자별입니다.",
+        colorA: "#c084fc", colorB: "#38bdf8"
+      },
+      black_hole: {
+        id: "black_hole", level: 6, name: "블랙홀", emoji: "🕳️", minScore: 30,
+        route: "운명의 3상자 최종 6레벨", desc: "최고의 중력과 깊이를 지닌 블랙홀입니다.",
+        colorA: "#a855f7", colorB: "#1e1b4b"
+      }
+    };
+
+    const FINAL_SIX_IDS = ["supernova_explosion", "neutron_star", "black_hole"];
+
+    const sbClient =
+      window.supabase && typeof window.supabase.createClient === "function"
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+    let syncErrorDetail = "";
+    let hasRemoteSeeded = false;
+
+    function defaultAdmin() {
+      return {
+        id: "u-admin",
+        username: "admin",
+        password: "1234",
+        name: "관리자",
+        role: "admin",
+        grade: "중3",
+        classId: "cls-1",
+        status: "approved",
+        score: 0,
+        streak: 0,
+        streakBroken: false,
+        chosenSixStage: null,
+        pendingBoxPick: false
+      };
+    }
+
+    function createInitialState() {
+      return {
+        classes: [
+          { id: "cls-1", name: "중1-A반", season: 1, seasonEnded: false, championName: "" },
+          { id: "cls-2", name: "중2-B반", season: 1, seasonEnded: false, championName: "" },
+          { id: "cls-3", name: "중3-S반", season: 1, seasonEnded: false, championName: "" }
+        ],
+        homework: {
+          id: "hw-default",
+          title: "오늘의 숙제",
+          unit: "수와 연산 · 문자와 식",
+          dueDate: "2026-12-31",
+          dueTime: "23:59",
+          rangeStart: 1,
+          rangeEnd: 20,
+          pagesText: "",
+          pages: [],
+          notice: "페이지별 사진을 찍어 올리거나 틀린 번호를 선택해 제출해 주세요."
+        },
+        homeworkHistory: [
+          {
+            id: "hw-default",
+            title: "오늘의 숙제",
+            unit: "수와 연산 · 문자와 식",
+            dueDate: "2026-12-31",
+            dueTime: "23:59",
+            rangeStart: 1,
+            rangeEnd: 20
+          }
+        ],
+        hwNotifications: [],
+        exams: [],
+        users: [defaultAdmin()],
+        submissions: [],
+        currentUserId: null,
+        authTab: "login",
+        studentTab: "home",
+        adminTab: "students",
+        rankingClassFilter: "ALL",
+        rankingGradeFilter: "ALL",
+        reportPeriod: "ALL",
+        reportSection: "ALL",
+        selectedExamId: null,
+        studySessions: [],
+        studySubjectsByUser: {},
+        visitLogs: [],
+        monthlyBonusClaimed: {},
+        rankMetric: "score",
+        rankScope: "ALL",
+        studyMonth: currentMonthKey(),
+        selectedSubject: ""
+      };
+    }
+
+    function currentMonthKey(d = new Date()) {
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}`;
+    }
+
+    function currentDateKey(d = new Date()) {
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    }
+
+    function normalizePayload(raw) {
+      const base = createInitialState();
+      if (!raw || typeof raw !== "object") return base;
+      const merged = { ...base, ...raw };
+      merged.homework = { ...base.homework, ...(raw.homework || {}) };
+      if (!merged.homework.dueTime) merged.homework.dueTime = "23:59";
+      if (!merged.homework.id) merged.homework.id = "hw-default";
+
+      if (!Array.isArray(merged.classes) || merged.classes.length === 0) merged.classes = base.classes;
+      if (!Array.isArray(merged.homeworkHistory) || merged.homeworkHistory.length === 0) merged.homeworkHistory = [{ ...merged.homework }];
+      if (!Array.isArray(merged.hwNotifications)) merged.hwNotifications = [];
+      if (!Array.isArray(merged.exams)) merged.exams = [];
+
+      const rawUsers = Array.isArray(merged.users) ? merged.users : [];
+      let adminEntry = rawUsers.find(
+        (u) => u && (u.role === "admin" || String(u.username || "").toLowerCase() === "admin")
+      );
+      if (adminEntry) {
+        adminEntry = {
+          ...defaultAdmin(),
+          ...adminEntry,
+          id: adminEntry.id || "u-admin",
+          username: "admin",
+          password: String(adminEntry.password || "1234"),
+          role: "admin",
+          status: "approved"
+        };
+      } else {
+        adminEntry = defaultAdmin();
+      }
+
+      const seenUsernames = new Set(["admin"]);
+      const validStudents = [];
+      rawUsers.forEach((u) => {
+        if (!u || typeof u !== "object") return;
+        const uname = String(u.username || "").trim();
+        const nm = String(u.name || "").trim();
+        if (!uname || !nm) return;
+        if (u.role === "admin" || uname.toLowerCase() === "admin") return;
+        if (u.status === "rejected") return;
+        if (seenUsernames.has(uname)) return;
+        seenUsernames.add(uname);
+        validStudents.push({
+          ...u,
+          role: "student",
+          status: u.status === "approved" ? "approved" : "pending",
+          score: Number(u.score || 0),
+          streak: Number(u.streak || 0)
+        });
+      });
+
+      merged.users = [adminEntry, ...validStudents];
+      if (!Array.isArray(merged.submissions)) merged.submissions = [];
+      if (!Array.isArray(merged.studySessions)) merged.studySessions = [];
+      if (!merged.studySubjectsByUser || typeof merged.studySubjectsByUser !== "object") merged.studySubjectsByUser = {};
+      if (!Array.isArray(merged.visitLogs)) merged.visitLogs = [];
+      if (!merged.monthlyBonusClaimed || typeof merged.monthlyBonusClaimed !== "object") merged.monthlyBonusClaimed = {};
+      return merged;
+    }
+
+    function loadLocalCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return createInitialState();
+        return normalizePayload(JSON.parse(raw));
+      } catch (e) {
+        return createInitialState();
+      }
+    }
+
+    function saveLocalCache(next) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(next));
+      } catch (e) {}
+    }
+
+    let state = loadLocalCache();
+    let expandedStudentIds = new Set();
+    let hwPagePhotos = {};
+    let hwQuestionSet = new Set();
+    let hwActiveQPage = "";
+    let incompleteTargetHwId = null;
+    let wrongSet = new Set();
+    let perfectFlag = false;
+    let photoUrl = "";
+
+    function extractSharedPayload(s) {
+      const normalized = normalizePayload(s);
+      return {
+        classes: normalized.classes,
+        homework: normalized.homework,
+        homeworkHistory: normalized.homeworkHistory,
+        hwNotifications: normalized.hwNotifications,
+        exams: normalized.exams,
+        users: normalized.users,
+        submissions: normalized.submissions,
+        studySessions: normalized.studySessions,
+        studySubjectsByUser: normalized.studySubjectsByUser,
+        visitLogs: normalized.visitLogs,
+        monthlyBonusClaimed: normalized.monthlyBonusClaimed
+      };
+    }
+
+    function restHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY
+      };
+    }
+
+    function applyRemotePayload(remotePayload) {
+      const remote = normalizePayload(remotePayload);
+      const localOnlyUi = {
+        currentUserId: state.currentUserId,
+        authTab: state.authTab,
+        studentTab: state.studentTab,
+        adminTab: state.adminTab,
+        rankingClassFilter: state.rankingClassFilter,
+        rankingGradeFilter: state.rankingGradeFilter,
+        reportPeriod: state.reportPeriod,
+        reportSection: state.reportSection,
+        selectedExamId: state.selectedExamId,
+        rankMetric: state.rankMetric || "score",
+        rankScope: state.rankScope || "ALL",
+        studyMonth: state.studyMonth || currentMonthKey(),
+        selectedSubject: state.selectedSubject || ""
+      };
+      state = { ...remote, ...localOnlyUi };
+      saveLocalCache(state);
+      hasRemoteSeeded = true;
+    }
+
+    async function pushToSupabase(s) {
+      saveLocalCache(s);
+      const payload = extractSharedPayload(s);
+      try {
+        const patchUrl = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(SUPABASE_ROW_ID)}`;
+        const patchRes = await fetch(patchUrl, {
+          method: "PATCH",
+          headers: { ...restHeaders(), "Prefer": "return=representation" },
+          body: JSON.stringify({ payload, updated_at: new Date().toISOString() })
+        });
+        if (patchRes.ok) {
+          const rows = await patchRes.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            syncErrorDetail = "";
+            hasRemoteSeeded = true;
+            return true;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const insertUrl = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`;
+        const insertRes = await fetch(insertUrl, {
+          method: "POST",
+          headers: { ...restHeaders(), "Prefer": "resolution=merge-duplicates,return=representation" },
+          body: JSON.stringify({ id: SUPABASE_ROW_ID, payload, updated_at: new Date().toISOString() })
+        });
+        if (insertRes.ok) {
+          syncErrorDetail = "";
+          hasRemoteSeeded = true;
+          return true;
+        }
+        syncErrorDetail = `HTTP ${insertRes.status}: ${await insertRes.text()}`;
+      } catch (e) {
+        syncErrorDetail = String(e && e.message ? e.message : e);
+      }
+
+      if (sbClient) {
+        try {
+          const { error } = await sbClient
+            .from(SUPABASE_TABLE)
+            .upsert({ id: SUPABASE_ROW_ID, payload, updated_at: new Date().toISOString() }, { onConflict: "id" });
+          if (!error) {
+            syncErrorDetail = "";
+            hasRemoteSeeded = true;
+            return true;
+          }
+          syncErrorDetail = error.message || JSON.stringify(error);
+        } catch (err) {
+          syncErrorDetail = String(err && err.message ? err.message : err);
+        }
+      }
+      return false;
+    }
+
+    function isUserTyping() {
+      const ae = document.activeElement;
+      if (!ae) return false;
+      const tag = String(ae.tagName || "").toUpperCase();
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    }
+
+    async function pullFromSupabase(silent = true, shouldRender = true) {
+      try {
+        const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(SUPABASE_ROW_ID)}&select=payload`;
+        const res = await fetch(url, { method: "GET", headers: restHeaders() });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+            applyRemotePayload(rows[0].payload);
+          } else if (!hasRemoteSeeded) {
+            await pushToSupabase(state);
+          }
+          syncErrorDetail = "";
+          if (shouldRender && !(silent && isUserTyping())) render();
+          if (!silent) showToast("최신 데이터를 불러왔습니다.");
+          return true;
+        }
+      } catch (_) {}
+
+      if (sbClient) {
+        try {
+          const { data, error } = await sbClient
+            .from(SUPABASE_TABLE)
+            .select("payload")
+            .eq("id", SUPABASE_ROW_ID)
+            .maybeSingle();
+          if (!error) {
+            if (data && data.payload) applyRemotePayload(data.payload);
+            else if (!hasRemoteSeeded) await pushToSupabase(state);
+            syncErrorDetail = "";
+            if (shouldRender && !(silent && isUserTyping())) render();
+            if (!silent) showToast("최신 데이터를 불러왔습니다.");
+            return true;
+          }
+        } catch (_) {}
+      }
+      if (!silent) showToast("오프라인 또는 연결 대기 중입니다.");
+      return false;
+    }
+
+    async function updateState(fn, pullFirst = true) {
+      if (pullFirst) await pullFromSupabase(true, false);
+      fn(state);
+      state = normalizePayload(state);
+      saveLocalCache(state);
+      render();
+      return await pushToSupabase(state);
+    }
+
+    async function refreshAndRender() {
+      await pullFromSupabase(false);
+    }
+
+    function getStudentStage(user) {
+      const score = Number(user.score || 0);
+      if (score >= 30) {
+        if (user.chosenSixStage && STAR_STAGES[user.chosenSixStage]) return STAR_STAGES[user.chosenSixStage];
+        return user.streakBroken ? STAR_STAGES.white_dwarf_5 : STAR_STAGES.supernova;
+      }
+      if (score >= 23) return user.streakBroken ? STAR_STAGES.white_dwarf_5 : STAR_STAGES.supernova;
+      if (score >= 16) return user.streakBroken ? STAR_STAGES.white_dwarf_4 : STAR_STAGES.blue_supergiant;
+      if (score >= 10) return STAR_STAGES.red_giant;
+      if (score >= 6) return STAR_STAGES.main_sequence;
+      return STAR_STAGES.protostar;
+    }
+
+    function getMilestone(user) {
+      const score = Number(user.score || 0);
+      if (score >= 30 && user.chosenSixStage) return { label: "최종 6레벨 달성", pct: 100, text: `${score}점` };
+      if (score >= 30 && !user.chosenSixStage) return { label: "운명의 3상자 선택 대기", pct: 100, text: `${score}점` };
+      if (score < 6) return { label: "다음 단계: Lv.2 주계열성 (6점)", pct: Math.round((score / 6) * 100), text: `${score} / 6점` };
+      if (score < 10) return { label: "다음 단계: Lv.3 적색거성 (10점)", pct: Math.round(((score - 6) / 4) * 100), text: `${score} / 10점` };
+      if (score < 16) {
+        const next = user.streakBroken ? "Lv.4 백색왜성" : "Lv.4 청색초거성";
+        return { label: `다음 단계: ${next} (16점)`, pct: Math.round(((score - 10) / 6) * 100), text: `${score} / 16점` };
+      }
+      if (score < 23) {
+        const next = user.streakBroken ? "Lv.5 고밀도 백색왜성" : "Lv.5 초신성";
+        return { label: `다음 단계: ${next} (23점)`, pct: Math.round(((score - 16) / 7) * 100), text: `${score} / 23점` };
+      }
+      return { label: "다음 관문: 6레벨 3상자 (30점)", pct: Math.round(((score - 23) / 7) * 100), text: `${score} / 30점` };
+    }
+
+    function renderStarSvg(stage, size = 92) {
+      const id = stage.id;
+      const cA = stage.colorA;
+      const cB = stage.colorB;
+      const isBlackHole = id === "black_hole";
+      const eye = isBlackHole ? "#fef08a" : "#0f172a";
+      const mouth = isBlackHole ? "#fde047" : "#0f172a";
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 120 120" aria-label="${escAttr(stage.name)}">
+          <defs>
+            <radialGradient id="g_${id}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="${cA}"/>
+              <stop offset="100%" stop-color="${cB}"/>
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="60" r="34" fill="${cA}" opacity="0.22"/>
+          <circle cx="60" cy="60" r="25" fill="url(#g_${id})" stroke="#ffffff" stroke-width="2.2"/>
+          <circle cx="51" cy="58" r="3.4" fill="${eye}"/>
+          <circle cx="69" cy="58" r="3.4" fill="${eye}"/>
+          <path d="M55 64 Q60 69 65 64" fill="none" stroke="${mouth}" stroke-width="2.3" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById("toastWrap");
+      if (!wrap) return;
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function openModal(html) {
+      document.getElementById("modalCard").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === "modalBackdrop") closeModal();
+    }
+
+    function getCurrentUser() {
+      if (!state.currentUserId) return null;
+      return state.users.find((u) => u.id === state.currentUserId) || null;
+    }
+
+    function getClassById(classId) {
+      return state.classes.find((c) => c.id === classId) || { id: "", name: "미배정", season: 1, seasonEnded: false, championName: "" };
+    }
+
+    function formatDueDisplay(hw) {
+      if (!hw || !hw.dueDate) return "상시";
+      return `${hw.dueDate} ${hw.dueTime || "23:59"}`;
+    }
+
+    function checkSixBoxAndSeason(user) {
+      if (!user || user.role !== "student") return;
+      if (Number(user.score) >= 30 && !user.chosenSixStage) user.pendingBoxPick = true;
+      if (Number(user.score) >= 30 && user.chosenSixStage) {
+        const cls = state.classes.find((c) => c.id === user.classId);
+        if (cls && !cls.seasonEnded) {
+          cls.seasonEnded = true;
+          cls.championName = `${user.name} (${STAR_STAGES[user.chosenSixStage].name})`;
+        }
+      }
+    }
+
+    function goProfileTab() {
+      const user = getCurrentUser();
+      if (!user) return;
+      if (user.role === "admin") setAdminTab("profile");
+      else setStudentTab("profile");
+    }
+
+    function parseHwPagesInput(str, fallbackStart = 1, fallbackEnd = 20) {
+      const raw = String(str || "").trim();
+      const pages = [];
+      if (raw) {
+        raw.split(/[,
+]+/).forEach((part) => {
+          const m = part.match(/(\d+)\s*쪽?\s*[:：]\s*(\d+)\s*[-~]\s*(\d+)/);
+          if (m) {
+            pages.push({ page: m[1], start: Number(m[2]), end: Number(m[3]) });
+          } else {
+            const m2 = part.match(/(\d+)\s*쪽?/);
+            if (m2) pages.push({ page: m2[1], start: Number(fallbackStart || 1), end: Number(fallbackEnd || 20) });
+          }
+        });
+      }
+      if (pages.length === 0) pages.push({ page: "기본", start: Number(fallbackStart || 1), end: Number(fallbackEnd || 20) });
+      return pages;
+    }
+
+    function getHomeworkPages(hw) {
+      if (!hw) return [{ page: "기본", start: 1, end: 20 }];
+      if (Array.isArray(hw.pages) && hw.pages.length > 0) return hw.pages;
+      if (hw.pagesText) return parseHwPagesInput(hw.pagesText, hw.rangeStart, hw.rangeEnd);
+      return [{ page: "기본", start: Number(hw.rangeStart || 1), end: Number(hw.rangeEnd || 20) }];
+    }
+
+    function formatPagesSummary(hw) {
+      return getHomeworkPages(hw)
+        .map((p) => (p.page === "기본" ? `${p.start}~${p.end}번` : `${p.page}쪽(${p.start}~${p.end}번)`))
+        .join(", ");
+    }
+
+    function getUnreadHwNotificationForStudent(user) {
+      if (!user || user.role !== "student") return null;
+      const list = Array.isArray(state.hwNotifications) ? state.hwNotifications : [];
+      if (list.length === 0) return null;
+      const latest = list[0];
+      const readMap = (latest.readBy && typeof latest.readBy === "object") ? latest.readBy : {};
+      return readMap[user.id] ? null : latest;
+    }
+
+    async function dismissHwNotification(notifId) {
+      const user = getCurrentUser();
+      if (!user) return;
+      await updateState((s) => {
+        if (!Array.isArray(s.hwNotifications)) return;
+        const n = s.hwNotifications.find((x) => x.id === notifId);
+        if (n) {
+          if (!n.readBy) n.readBy = {};
+          n.readBy[user.id] = true;
+        }
+      });
+    }
+
+    function getHwSubmissionForStudent(hw, studentId) {
+      if (!hw || !studentId) return null;
+      return (state.submissions || []).find(
+        (sub) => sub.studentId === studentId && (sub.homeworkId === hw.id || sub.homeworkTitle === hw.title)
+      ) || null;
+    }
+
+    function getIncompleteHomeworksForStudent(studentId) {
+      const history = Array.isArray(state.homeworkHistory) ? state.homeworkHistory : [];
+      return history.filter((hw) => {
+        const sub = getHwSubmissionForStudent(hw, studentId);
+        if (!sub) return true;
+        const firstPct = typeof sub.firstCompletionPct === "number" ? sub.firstCompletionPct : 100;
+        const secondPct = typeof sub.secondCompletionPct === "number" ? sub.secondCompletionPct : null;
+        if (secondPct === 100 || sub.secondCompleted) return false;
+        return firstPct < 100;
+      });
+    }
+
+    function getStudentHwCompletionBadge(hw, studentId) {
+      const sub = getHwSubmissionForStudent(hw, studentId);
+      if (!sub) return { firstPct: 0, secondPct: null, text: "1차 완성도 0%", cls: "tag-rose" };
+      const firstPct = typeof sub.firstCompletionPct === "number" ? sub.firstCompletionPct : 100;
+      const secondPct = typeof sub.secondCompletionPct === "number" ? sub.secondCompletionPct : null;
+      if (secondPct !== null) {
+        return { firstPct, secondPct, text: `1차 ${firstPct}% · 2차 ${secondPct}%`, cls: secondPct === 100 ? "tag-emerald" : "tag-amber" };
+      }
+      return { firstPct, secondPct: null, text: `1차 완성도 ${firstPct}%`, cls: firstPct === 100 ? "tag-emerald" : "tag-rose" };
+    }
+
+    function renderBottomNav(user) {
+      const nav = document.getElementById("bottomNav");
+      if (!user) {
+        nav.style.display = "none";
+        nav.innerHTML = "";
+        return;
+      }
+      nav.style.display = "block";
+      if (user.role === "student") {
+        const incompleteCount = getIncompleteHomeworksForStudent(user.id).length;
+        const items = [
+          { id: "home", ico: "🏠", label: "홈" },
+          { id: "incomplete", ico: "⚠️", label: incompleteCount > 0 ? `미완성(${incompleteCount})` : "미완성" },
+          { id: "homework", ico: "📖", label: "숙제" },
+          { id: "study", ico: "⏱️", label: "공부" },
+          { id: "report", ico: "📊", label: "리포트" },
+          { id: "ranking", ico: "🏆", label: "순위" },
+          { id: "profile", ico: "👤", label: "프로필" }
+        ];
+        nav.innerHTML = `
+          <div class="bottom-nav-inner" style="--cols:${items.length};">
+            ${items.map((it) => `
+              <button type="button" class="bnav-btn ${state.studentTab === it.id ? "active" : ""}" onclick="setStudentTab('${it.id}')">
+                <span class="bnav-ico">${it.ico}</span>
+                <span>${it.label}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      } else {
+        const pendingCount = state.users.filter((u) => u.role === "student" && u.status === "pending").length;
+        const items = [
+          { id: "students", ico: "👥", label: pendingCount > 0 ? `학생(${pendingCount})` : "학생" },
+          { id: "exams", ico: "📋", label: "시험" },
+          { id: "classes", ico: "🏫", label: "반·시즌" },
+          { id: "homework", ico: "📝", label: "숙제" },
+          { id: "ranking", ico: "🏆", label: "순위" },
+          { id: "profile", ico: "👤", label: "프로필" }
+        ];
+        nav.innerHTML = `
+          <div class="bottom-nav-inner" style="--cols:${items.length};">
+            ${items.map((it) => `
+              <button type="button" class="bnav-btn ${state.adminTab === it.id ? "active" : ""}" onclick="setAdminTab('${it.id}')">
+                <span class="bnav-ico">${it.ico}</span>
+                <span>${it.label}</span>
+              </button>
+            `).join("")}
+          </div>
+        `;
+      }
+    }
+
+    function logout() {
+      updateState((s) => {
+        s.currentUserId = null;
+        s.authTab = "login";
+      });
+    }
+
+    function renderAuth(root) {
+      const isLogin = state.authTab === "login";
+      const classOpts = state.classes.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      const gradeOpts = GRADE_OPTIONS.map((g) => `<option value="${g}">${g}</option>`).join("");
+
+      root.innerHTML = `
+        <div class="auth-shell">
+          <div class="auth-header">
+            <h1>msm</h1>
+            <p>아이디와 비밀번호로 입장하세요</p>
+          </div>
+          <div class="tab-switch">
+            <button type="button" class="tab-btn ${isLogin ? "active" : ""}" onclick="setAuthTab('login')">로그인</button>
+            <button type="button" class="tab-btn ${!isLogin ? "active" : ""}" onclick="setAuthTab('register')">아이디 만들기</button>
+          </div>
+          ${isLogin ? `
+            <form onsubmit="onLogin(event)">
+              <div class="form-group">
+                <label class="form-label" for="loginUsername">아이디</label>
+                <input class="input" id="loginUsername" type="text" required autocomplete="username" autocapitalize="none" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="loginPassword">비밀번호</label>
+                <input class="input" id="loginPassword" type="password" required autocomplete="current-password" />
+              </div>
+              <button class="btn btn-primary" style="width:100%; margin-top:6px;" type="submit">로그인</button>
+            </form>
+          ` : `
+            <form onsubmit="onRegister(event)">
+              <div class="form-group">
+                <label class="form-label" for="regName">이름</label>
+                <input class="input" id="regName" type="text" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regUsername">아이디</label>
+                <input class="input" id="regUsername" type="text" required autocapitalize="none" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regPassword">비밀번호</label>
+                <input class="input" id="regPassword" type="password" required />
+              </div>
+              <div class="two-col" style="gap:12px;">
+                <div class="form-group">
+                  <label class="form-label" for="regGrade">학년</label>
+                  <select class="select" id="regGrade" required>${gradeOpts}</select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="regClass">반</label>
+                  <select class="select" id="regClass" required>${classOpts}</select>
+                </div>
+              </div>
+              <button class="btn btn-cosmic" style="width:100%; margin-top:6px;" type="submit">가입 신청</button>
+            </form>
+          `}
+        </div>
+      `;
+    }
+
+    function setAuthTab(tab) {
+      updateState((s) => { s.authTab = tab; });
+    }
+
+    async function onLogin(e) {
+      e.preventDefault();
+      state = normalizePayload(state);
+      const username = String(document.getElementById("loginUsername").value || "").trim();
+      const password = String(document.getElementById("loginPassword").value || "").trim();
+
+      if (username.toLowerCase() === "admin") {
+        let adminUser = state.users.find(
+          (u) => u && (u.role === "admin" || String(u.username || "").toLowerCase() === "admin")
+        );
+        if (!adminUser) {
+          adminUser = defaultAdmin();
+          state.users.unshift(adminUser);
+        }
+        if (password === String(adminUser.password || "1234")) {
+          state.currentUserId = adminUser.id;
+          state.studentTab = "home";
+          state.adminTab = "students";
+          saveLocalCache(state);
+          render();
+          pushToSupabase(state);
+          return;
+        }
+        showToast("관리자 비밀번호를 확인해 주세요.");
+        return;
+      }
+
+      const found = state.users.find(
+        (u) => String(u.username || "").trim() === username && String(u.password || "").trim() === password
+      );
+      if (!found) {
+        showToast("아이디 또는 비밀번호를 확인해 주세요.");
+        return;
+      }
+      if (found.role === "student" && found.status === "pending") {
+        showToast("관리자 승인 대기 중입니다.");
+        return;
+      }
+      if (found.role === "student" && found.status === "rejected") {
+        showToast("가입이 거절된 계정입니다.");
+        return;
+      }
+      state.currentUserId = found.id;
+      state.studentTab = "home";
+      state.adminTab = "students";
+      saveLocalCache(state);
+      render();
+      recordStudentVisitIfNeeded();
+      pullFromSupabase(true);
+    }
+
+    async function onRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const username = document.getElementById("regUsername").value.trim();
+      const password = document.getElementById("regPassword").value.trim();
+      const grade = document.getElementById("regGrade").value;
+      const classId = document.getElementById("regClass").value;
+
+      await pullFromSupabase(true, false);
+      if (state.users.some((u) => u.username === username)) {
+        showToast("이미 존재하는 아이디입니다.");
+        return;
+      }
+      await updateState((s) => {
+        s.users.push({
+          id: "u-" + Date.now(),
+          username,
+          password,
+          name,
+          role: "student",
+          grade,
+          classId,
+          status: "pending",
+          score: 0,
+          streak: 0,
+          streakBroken: false,
+          chosenSixStage: null,
+          pendingBoxPick: false
+        });
+        s.authTab = "login";
+      }, false);
+      showToast("가입 신청이 완료되었습니다.");
+    }
+
+    function getExamStats(exam) {
+      const entries = Object.entries(exam.scores || {})
+        .map(([studentId, score]) => {
+          const st = state.users.find((u) => u.id === studentId && u.role === "student");
+          return st ? { student: st, score: Number(score) } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score);
+
+      const count = entries.length;
+      const sum = entries.reduce((acc, x) => acc + x.score, 0);
+      const avg = count > 0 ? Math.round((sum / count) * 10) / 10 : 0;
+      const max = count > 0 ? entries[0].score : 0;
+      let currentRank = 0;
+      let prevScore = null;
+      entries.forEach((item, idx) => {
+        if (prevScore === null || item.score < prevScore) {
+          currentRank = idx + 1;
+          prevScore = item.score;
+        }
+        item.rank = currentRank;
+      });
+      return { entries, count, avg, max };
+    }
+
+    function getStudentExamSummary(studentId) {
+      const records = [];
+      state.exams.forEach((ex) => {
+        if (ex.scores && ex.scores[studentId] !== undefined && ex.scores[studentId] !== null && ex.scores[studentId] !== "") {
+          const stats = getExamStats(ex);
+          const found = stats.entries.find((e) => e.student.id === studentId);
+          if (found) {
+            records.push({
+              examId: ex.id,
+              title: ex.title,
+              examDate: ex.examDate,
+              unit: ex.unit || "종합",
+              maxScore: Number(ex.maxScore || 100),
+              score: found.score,
+              rank: found.rank,
+              totalTakers: stats.count,
+              avg: stats.avg
+            });
+          }
+        }
+      });
+      records.sort((a, b) => String(b.examDate || "").localeCompare(String(a.examDate || "")));
+      const latest = records[0] || null;
+      const avgScore = records.length > 0 ? Math.round((records.reduce((s, r) => s + r.score, 0) / records.length) * 10) / 10 : null;
+      return { records, latest, avgScore };
+    }
+
+    function compareStudentsForRank(a, b) {
+      const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+      if (scoreDiff !== 0) return scoreDiff;
+      const priA = SIX_PRIORITY[a.chosenSixStage] || 0;
+      const priB = SIX_PRIORITY[b.chosenSixStage] || 0;
+      if (priB !== priA) return priB - priA;
+      return Number(b.streak || 0) - Number(a.streak || 0);
+    }
+
+    function getStudentRanks(user) {
+      const approved = state.users.filter((u) => u.role === "student" && u.status === "approved");
+      const allSorted = [...approved].sort(compareStudentsForRank);
+      const classSorted = approved.filter((u) => u.classId === user.classId).sort(compareStudentsForRank);
+      const allRank = allSorted.findIndex((u) => u.id === user.id) + 1;
+      const classRank = classSorted.findIndex((u) => u.id === user.id) + 1;
+      return {
+        allRank: allRank > 0 ? allRank : "-",
+        allTotal: allSorted.length,
+        classRank: classRank > 0 ? classRank : "-",
+        classTotal: classSorted.length
+      };
+    }
+
+    function computeStudentAnalytics(user, periodOverride = null) {
+      const period = periodOverride || state.reportPeriod || "ALL";
+      const allMine = state.submissions.filter((s) => s.studentId === user.id);
+      let filtered = allMine;
+      if (period === "LAST10") filtered = allMine.slice(0, 10);
+      else if (period === "DAYS30") {
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        filtered = allMine.filter((s) => {
+          const t = Date.parse(String(s.submittedAt || "").replace(" ", "T"));
+          return !Number.isNaN(t) ? t >= cutoff : true;
+        });
+      }
+
+      const totalSubs = filtered.length;
+      const onTimeCount = filtered.filter((s) => !s.isLate).length;
+      const lateCount = filtered.filter((s) => s.isLate).length;
+      const currentHwSubmitted = allMine.some((s) => s.homeworkTitle === state.homework.title);
+      const pendingHwCount = currentHwSubmitted ? 0 : 1;
+      const assignedCount = Math.max(1, state.homeworkHistory.length);
+      const distinctSubmittedHw = new Set(allMine.map((s) => s.homeworkTitle)).size;
+      const hwSubmitPct = Math.min(100, Math.round((distinctSubmittedHw / assignedCount) * 100));
+      const sincerityScore = totalSubs === 0
+        ? (currentHwSubmitted ? 100 : 0)
+        : Math.min(100, Math.round(((onTimeCount * 1 + lateCount * 0.6) / (totalSubs + pendingHwCount)) * 1000) / 10);
+
+      let totalQ = 0;
+      let totalWrong = 0;
+      const wrongFreq = {};
+      const unitStats = {};
+
+      filtered.forEach((sub) => {
+        const qCount = Math.max(1, Number(sub.totalQuestions || 20));
+        const wrongs = Array.isArray(sub.wrongQuestions) ? sub.wrongQuestions : [];
+        totalQ += qCount;
+        totalWrong += wrongs.length;
+        const unitName = sub.unit || state.homework.unit || "기본 단원";
+        if (!unitStats[unitName]) unitStats[unitName] = { unit: unitName, totalQ: 0, wrongQ: 0, subs: 0 };
+        unitStats[unitName].totalQ += qCount;
+        unitStats[unitName].wrongQ += wrongs.length;
+        unitStats[unitName].subs += 1;
+        wrongs.forEach((num) => { wrongFreq[num] = (wrongFreq[num] || 0) + 1; });
+      });
+
+      const accuracyRate = totalQ > 0 ? Math.round(((totalQ - totalWrong) / totalQ) * 1000) / 10 : 100;
+      const perfectCount = filtered.filter((s) => s.perfectScore || (Array.isArray(s.wrongQuestions) && s.wrongQuestions.length === 0)).length;
+      const perfectRate = totalSubs > 0 ? Math.round((perfectCount / totalSubs) * 1000) / 10 : 0;
+      const topWrongNums = Object.entries(wrongFreq)
+        .map(([num, cnt]) => ({ num: Number(num), cnt }))
+        .sort((a, b) => b.cnt - a.cnt || a.num - b.num)
+        .slice(0, 6);
+      const unitList = Object.values(unitStats)
+        .map((u) => ({ ...u, accuracy: u.totalQ > 0 ? Math.round(((u.totalQ - u.wrongQ) / u.totalQ) * 1000) / 10 : 100 }))
+        .sort((a, b) => a.accuracy - b.accuracy);
+
+      return {
+        allMine, filtered, totalSubs, onTimeCount, lateCount, pendingHwCount,
+        currentHwSubmitted, hwSubmitPct, sincerityScore, totalQ, totalWrong,
+        accuracyRate, perfectRate, topWrongNums, unitList
+      };
+    }
+
+    function openStudentDetailModal(studentId) {
+      const st = state.users.find((u) => u.id === studentId && u.role === "student");
+      if (!st) return;
+      const stage = getStudentStage(st);
+      const cls = getClassById(st.classId);
+      const a = computeStudentAnalytics(st, "ALL");
+      const exSummary = getStudentExamSummary(st.id);
+
+      openModal(`
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div style="display:flex; align-items:center; gap:12px;">
+              ${renderStarSvg(stage, 60)}
+              <div>
+                <div style="font-size:20px; font-weight:900;">${esc(st.name)} ${stage.emoji}</div>
+                <div style="font-size:12.5px; color:#7dd3fc;">${esc(st.grade)} · ${esc(cls.name)} · Level ${stage.level} ${stage.name} (${st.score}점)</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal()">닫기</button>
+          </div>
+          <div style="margin-top:16px; padding:14px; border-radius:16px; background:rgba(2,6,23,0.65); border:1px solid rgba(148,163,184,0.2);">
+            <div style="font-weight:800; margin-bottom:8px;">과제 제출률 ${a.hwSubmitPct}% · 성실도 ${a.sincerityScore}점 · 정답률 ${a.accuracyRate}%</div>
+            <div style="font-size:12.5px; color:#cbd5e1;">시험 응시 ${exSummary.records.length}회${exSummary.avgScore !== null ? ` · 평균 ${exSummary.avgScore}점` : ""} · 누적 오답 ${a.totalWrong}문항</div>
+          </div>
+        </div>
+      `);
+    }
+
+    function renderStudent(root, user) {
+      const stage = getStudentStage(user);
+      const milestone = getMilestone(user);
+      const cls = getClassById(user.classId);
+
+      const seasonBanner = cls.seasonEnded ? `
+        <div class="season-end-banner">
+          <div>
+            <div style="font-weight:900; font-size:15px; color:#fde68a;">${esc(cls.name)} 시즌 ${cls.season} 종료 · ${esc(cls.championName)}</div>
+          </div>
+          <span class="tag tag-amber">SEASON ${cls.season}</span>
+        </div>
+      ` : "";
+
+      const boxPanel = user.pendingBoxPick && !user.chosenSixStage ? `
+        <div class="panel" style="border-color: rgba(251, 191, 36, 0.65);">
+          <div class="panel-title"><span>운명의 3상자</span><span class="tag tag-amber">1개 선택</span></div>
+          <div class="three-boxes-grid">
+            <div class="mystery-box" onclick="chooseSixBox(0)"><span class="box-icon">📦</span><div style="font-weight:900;">상자 1</div></div>
+            <div class="mystery-box" onclick="chooseSixBox(1)"><span class="box-icon">📦</span><div style="font-weight:900;">상자 2</div></div>
+            <div class="mystery-box" onclick="chooseSixBox(2)"><span class="box-icon">📦</span><div style="font-weight:900;">상자 3</div></div>
+          </div>
+        </div>
+      ` : "";
+
+      let body = "";
+      if (state.studentTab === "home") body = renderStudentHomeDashboard(user, stage, milestone, cls);
+      else if (state.studentTab === "incomplete") body = renderStudentIncompleteTab(user);
+      else if (state.studentTab === "homework") body = renderStudentHomework(user);
+      else if (state.studentTab === "study") body = renderStudyTrackerTab(user);
+      else if (state.studentTab === "report") body = renderStudentReport(user, stage, cls);
+      else if (state.studentTab === "ranking") body = renderRanking(user.id);
+      else if (state.studentTab === "codex") body = renderCodex(stage);
+      else body = renderProfilePanel(user);
+
+      root.innerHTML = `${seasonBanner}${boxPanel}${body}`;
+    }
+
+    function renderStudentHomeDashboard(user, stage, milestone, cls) {
+      const ranks = getStudentRanks(user);
+      const analytics = computeStudentAnalytics(user);
+      const exSummary = getStudentExamSummary(user.id);
+      const hw = state.homework;
+      const unreadNotif = getUnreadHwNotificationForStudent(user);
+      const incompleteList = getIncompleteHomeworksForStudent(user.id);
+
+      const notifHtml = unreadNotif ? `
+        <div style="padding:14px 16px; border-radius:18px; background:linear-gradient(120deg, rgba(56,189,248,0.22), rgba(168,85,247,0.22)); border:1px solid rgba(56,189,248,0.55); margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:900; font-size:14.5px; color:#7dd3fc;">${esc(unreadNotif.title)}</div>
+            <div style="font-size:12.5px; color:#e2e8f0; margin-top:2px;">${esc(unreadNotif.body)}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="dismissHwNotification('${escAttr(unreadNotif.id)}'); setStudentTab('homework');">숙제 보기</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="dismissHwNotification('${escAttr(unreadNotif.id)}')">확인</button>
+          </div>
+        </div>
+      ` : "";
+
+      const incompleteCardHtml = `
+        <div class="panel" style="border-color:${incompleteList.length > 0 ? "rgba(251,113,133,0.5)" : "rgba(52,211,153,0.4)"};">
+          <div class="panel-title">
+            <span>미완성 과제 제출하기</span>
+            <span class="tag ${incompleteList.length > 0 ? "tag-rose" : "tag-emerald"}">${incompleteList.length}건</span>
+          </div>
+          ${incompleteList.length === 0 ? `
+            <p class="panel-sub" style="margin-bottom:0;">밀린 미완성 과제가 없습니다.</p>
+          ` : `
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+              ${incompleteList.slice(0, 3).map((item) => `
+                <div style="padding:10px 12px; border-radius:12px; background:var(--bg-card-dark); border:1px solid rgba(251,113,133,0.28); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div style="font-size:12.5px;"><strong>${esc(item.title)}</strong> · <span style="color:#fde68a;">${esc(formatPagesSummary(item))}</span></div>
+                  <button type="button" class="btn btn-cosmic btn-sm" onclick="openIncompleteSubmit('${escAttr(item.id)}')">2차 제출</button>
+                </div>
+              `).join("")}
+            </div>
+            <button type="button" class="btn btn-ghost" style="width:100%;" onclick="setStudentTab('incomplete')">미완성 숙제 전체 보기</button>
+          `}
+        </div>
+      `;
+
+      return `
+        ${notifHtml}
+        <section class="student-profile-banner">
+          <div class="profile-bg-art">${renderStarSvg(stage, 210)}</div>
+          <div class="profile-content">
+            <div class="star-avatar-box">${renderStarSvg(stage, 90)}</div>
+            <div>
+              <div class="student-name-line">
+                <span class="student-name-big">${esc(user.name)}</span>
+                <span class="level-emoji-badge">${stage.emoji}</span>
+                <span class="stage-pill">Level ${stage.level} ${stage.name}</span>
+              </div>
+              <p style="color:#cbd5e1; font-size:13.5px; margin-top:6px;">${esc(user.grade)} · ${esc(cls.name)}</p>
+              <div class="metrics-row">
+                <div class="metric-chip"><span class="k">누적 점수</span><span class="v">${user.score}점</span></div>
+                <div class="metric-chip"><span class="k">반 / 전체 순위</span><span class="v">${ranks.classRank}위 / ${ranks.allRank}위</span></div>
+                <div class="metric-chip"><span class="k">연속 기록</span><span class="v">${user.streak}회</span></div>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; color:#94a3b8; margin-top:12px;">
+                <span>${milestone.label}</span>
+                <span>${milestone.text}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${milestone.pct}%;"></div></div>
+            </div>
+          </div>
+        </section>
+
+        ${incompleteCardHtml}
+
+        <div class="summary-2x2">
+          <div class="sum-card" onclick="setStudentTab('homework')">
+            <div class="sum-card-head"><span class="sum-ico">📖</span><span>해야 할 과제</span></div>
+            <div class="sum-val">${analytics.pendingHwCount}개</div>
+          </div>
+          <div class="sum-card" onclick="setStudentTab('homework')">
+            <div class="sum-card-head"><span class="sum-ico">⏰</span><span>마감 일시</span></div>
+            <div class="sum-val" style="font-size:15.5px;">${esc(formatDueDisplay(hw))}</div>
+          </div>
+          <div class="sum-card" onclick="setStudentTab('report')">
+            <div class="sum-card-head"><span class="sum-ico">✅</span><span>과제 성실도</span></div>
+            <div class="sum-val">${analytics.sincerityScore}점</div>
+          </div>
+          <div class="sum-card" onclick="setStudentTab('report')">
+            <div class="sum-card-head"><span class="sum-ico">📋</span><span>최근 시험</span></div>
+            <div class="sum-val" style="font-size:17px;">${exSummary.latest ? `${exSummary.latest.score}점 (${exSummary.latest.rank}위)` : "기록 없음"}</div>
+          </div>
+        </div>
+
+        <div class="report-cta-card" onclick="setStudentTab('report')">
+          <div>
+            <div style="font-weight:900; font-size:16px;">📊 내 학습 리포트</div>
+            <div style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">시험 등수 · 과제 성실도 · 단원별 오답 분석</div>
+          </div>
+          <span style="font-weight:800; color:#7dd3fc;">열기</span>
+        </div>
+      `;
+    }
+
+    function setStudentTab(tab) {
+      state.studentTab = tab;
+      saveLocalCache(state);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setReportPeriod(p) {
+      state.reportPeriod = p;
+      saveLocalCache(state);
+      render();
+    }
+
+    function setReportSection(sec) {
+      state.reportSection = sec;
+      saveLocalCache(state);
+      render();
+    }
+
+    function renderStudentReport(user, stage, cls) {
+      const ranks = getStudentRanks(user);
+      const a = computeStudentAnalytics(user);
+      const exSummary = getStudentExamSummary(user.id);
+      const sec = state.reportSection || "ALL";
+      const showSec1 = sec === "ALL" || sec === "SEC1";
+      const showSec2 = sec === "ALL" || sec === "SEC2";
+      const showSec3 = sec === "ALL" || sec === "SEC3";
+
+      return `
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <h2 style="font-size:22px; font-weight:900;">📊 학습 리포트</h2>
+              <div style="margin-top:6px; font-size:13.5px; color:#7dd3fc;">${esc(user.name)} · ${esc(user.grade)} · ${esc(cls.name)}</div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()">인쇄</button>
+          </div>
+          <div class="report-seg-bar" style="margin-top:14px;">
+            <button type="button" class="seg-btn ${state.reportPeriod === "ALL" ? "active" : ""}" onclick="setReportPeriod('ALL')">전체 기간</button>
+            <button type="button" class="seg-btn ${state.reportPeriod === "LAST10" ? "active" : ""}" onclick="setReportPeriod('LAST10')">최근 10회</button>
+            <button type="button" class="seg-btn ${state.reportPeriod === "DAYS30" ? "active" : ""}" onclick="setReportPeriod('DAYS30')">최근 30일</button>
+          </div>
+        </div>
+
+        <div class="report-jump-grid">
+          <button type="button" class="jump-chip ${sec === "ALL" ? "active" : ""}" onclick="setReportSection('ALL')">전체 보기</button>
+          <button type="button" class="jump-chip ${sec === "SEC1" ? "active" : ""}" onclick="setReportSection('SEC1')">1. 시험 등수</button>
+          <button type="button" class="jump-chip ${sec === "SEC2" ? "active" : ""}" onclick="setReportSection('SEC2')">2. 과제 성실도</button>
+          <button type="button" class="jump-chip ${sec === "SEC3" ? "active" : ""}" onclick="setReportSection('SEC3')">3. 오답 분석</button>
+        </div>
+
+        ${showSec1 ? `
+          <div class="panel">
+            <div class="panel-title"><span><span class="sec-num-badge">01</span>시험 등수</span><span class="tag tag-amber">Level ${stage.level} ${stage.name}</span></div>
+            <div class="metrics-row" style="margin-top:0; margin-bottom:12px;">
+              <div class="metric-chip" style="flex:1;"><span class="k">시험 평균</span><span class="v">${exSummary.avgScore !== null ? `${exSummary.avgScore}점` : "-"}</span></div>
+              <div class="metric-chip" style="flex:1;"><span class="k">최근 등수</span><span class="v">${exSummary.latest ? `${exSummary.latest.rank}위 / ${exSummary.latest.totalTakers}명` : "-"}</span></div>
+              <div class="metric-chip" style="flex:1;"><span class="k">반 순위</span><span class="v">${ranks.classRank}위 / ${ranks.classTotal}명</span></div>
+            </div>
+            ${exSummary.records.length === 0 ? `<div class="empty-state">시험 기록이 없습니다.</div>` : exSummary.records.map((r) => `
+              <div style="padding:11px 13px; border-radius:12px; background:var(--bg-card-dark); border:1px solid rgba(148,163,184,0.16); margin-bottom:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <div><strong>${esc(r.title)}</strong> <span style="font-size:12px; color:var(--text-muted);">${esc(r.examDate)}</span></div>
+                <span class="tag tag-amber">${r.score} / ${r.maxScore}점 · ${r.rank}위</span>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        ${showSec2 ? `
+          <div class="panel">
+            <div class="panel-title"><span><span class="sec-num-badge">02</span>과제 성실도</span><span class="tag tag-emerald">${a.sincerityScore}점</span></div>
+            <div class="ring-wrap">
+              <div class="score-ring" style="--pct:${Math.round(a.sincerityScore)};">
+                <div class="score-ring-inner"><div style="font-size:19px; font-weight:900;">${Math.round(a.sincerityScore)}</div></div>
+              </div>
+              <div style="font-size:13px;">
+                <div>제출률 <strong>${a.hwSubmitPct}%</strong> · 총 ${a.totalSubs}건 (정시 ${a.onTimeCount} / 지각 ${a.lateCount})</div>
+                <div style="margin-top:4px;">문항 정답률 <strong>${a.accuracyRate}%</strong> · 다 맞음 비율 <strong>${a.perfectRate}%</strong></div>
+              </div>
+            </div>
+          </div>
+        ` : ""}
+
+        ${showSec3 ? `
+          <div class="panel">
+            <div class="panel-title"><span><span class="sec-num-badge">03</span>오답 · 취약 분석</span><span class="tag tag-rose">오답 ${a.totalWrong}문항</span></div>
+            ${a.unitList.length === 0 ? `<div class="empty-state">단원별 오답 기록이 없습니다.</div>` : a.unitList.map((u) => `
+              <div class="bar-row">
+                <div class="bar-row-top"><span>${esc(u.unit)}</span><span>${u.accuracy}%</span></div>
+                <div class="bar-bg"><div class="bar-fill-rose" style="width:${u.accuracy}%;"></div></div>
+              </div>
+            `).join("")}
+            ${a.topWrongNums.length > 0 ? `
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+                ${a.topWrongNums.map((w) => `<span class="tag tag-rose">${w.num}번 (${w.cnt}회)</span>`).join("")}
+              </div>
+            ` : ""}
+          </div>
+        ` : ""}
+      `;
+    }
+
+    function onHwPagePhotoSelect(e, pageKey) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        hwPagePhotos[pageKey] = r.result;
+        render();
+      };
+      r.readAsDataURL(f);
+    }
+
+    function setHwActiveQPage(pageKey) {
+      hwActiveQPage = pageKey;
+      render();
+    }
+
+    function toggleHwQuestionProblem(label) {
+      if (hwQuestionSet.has(label)) hwQuestionSet.delete(label);
+      else hwQuestionSet.add(label);
+      render();
+    }
+
+    function toggleWrong(n) {
+      perfectFlag = false;
+      if (wrongSet.has(n)) wrongSet.delete(n);
+      else wrongSet.add(n);
+      render();
+    }
+
+    function togglePerfect() {
+      perfectFlag = !perfectFlag;
+      if (perfectFlag) wrongSet.clear();
+      render();
+    }
+
+    function renderHomeworkSubmitForm(user, hw, isSecondAttempt = false) {
+      const pages = getHomeworkPages(hw);
+      if (!hwActiveQPage || !pages.some((p) => p.page === hwActiveQPage)) hwActiveQPage = pages[0].page;
+      const activePgObj = pages.find((p) => p.page === hwActiveQPage) || pages[0];
+      const existingSub = getHwSubmissionForStudent(hw, user.id);
+      const isAlreadyCompleted = existingSub && (existingSub.firstCompletionPct === 100 || existingSub.secondCompletionPct === 100);
+
+      const start = Math.max(1, Number(activePgObj.start || hw.rangeStart || 1));
+      const end = Math.max(start, Number(activePgObj.end || hw.rangeEnd || 20));
+      const qCount = Math.min(80, end - start + 1);
+
+      let wrongChips = "";
+      let questionChips = "";
+      for (let i = 0; i < qCount; i++) {
+        const n = start + i;
+        const selW = !perfectFlag && wrongSet.has(n);
+        wrongChips += `<button type="button" class="q-chip ${selW ? "selected" : ""}" onclick="toggleWrong(${n})">${n}번</button>`;
+
+        const qLabel = activePgObj.page === "기본" ? `${n}번` : `${activePgObj.page}쪽 ${n}번`;
+        const selQ = hwQuestionSet.has(qLabel);
+        questionChips += `<button type="button" class="q-chip ${selQ ? "selected" : ""}" style="${selQ ? "background:#a855f7; border-color:#c084fc; color:#fff;" : ""}" onclick="toggleHwQuestionProblem('${escAttr(qLabel)}')">${n}번</button>`;
+      }
+
+      return `
+        <div class="panel">
+          <div class="panel-title">
+            <span>${isSecondAttempt ? "2차 제출: " : ""}${esc(hw.title)}</span>
+            <span class="tag ${isAlreadyCompleted ? "tag-emerald" : "tag-cyan"}">${isAlreadyCompleted ? "완료됨" : `마감 ${esc(formatDueDisplay(hw))}`}</span>
+          </div>
+          <p class="panel-sub">${esc(formatPagesSummary(hw))} · ${esc(hw.notice)}</p>
+
+          <form onsubmit="onSubmitHomeworkV6(event, '${escAttr(hw.id)}', ${isSecondAttempt ? "true" : "false"})">
+            <div class="form-group">
+              <label class="form-label">페이지별 사진 인증</label>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${pages.map((p) => {
+                  const key = String(p.page);
+                  const thumb = hwPagePhotos[key];
+                  return `
+                    <div style="padding:12px; border-radius:14px; background:var(--bg-card-dark); border:1px solid rgba(148,163,184,0.2);">
+                      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <strong style="color:#7dd3fc;">${key === "기본" ? "풀이 사진" : `${esc(key)}쪽`}</strong>
+                        <span class="tag ${thumb ? "tag-emerald" : "tag-amber"}">${thumb ? "첨부됨" : "미첨부"}</span>
+                      </div>
+                      <input class="input" type="file" accept="image/*" capture="environment" onchange="onHwPagePhotoSelect(event, '${escAttr(key)}')" />
+                      ${thumb ? `<img src="${thumb}" alt="사진" class="photo-thumb" style="max-height:150px;" />` : ""}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:14px; padding:12px; border-radius:14px; background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.3);">
+              <label class="form-label">질문 문제 선택</label>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                ${pages.map((p) => `
+                  <button type="button" class="btn btn-sm ${p.page === hwActiveQPage ? "btn-cosmic" : "btn-ghost"}" onclick="setHwActiveQPage('${escAttr(p.page)}')">
+                    ${p.page === "기본" ? "문제 목록" : `${esc(p.page)}쪽`}
+                  </button>
+                `).join("")}
+              </div>
+              <div class="question-grid">${questionChips}</div>
+              ${hwQuestionSet.size > 0 ? `<div style="margin-top:8px; font-size:12px; color:#fde68a;">선택: ${[...hwQuestionSet].map(esc).join(", ")}</div>` : ""}
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label class="form-label" style="margin-bottom:0;">틀린 번호 (선택)</label>
+                <button type="button" class="q-chip ${perfectFlag ? "perfect-active" : ""}" onclick="togglePerfect()">다 맞음</button>
+              </div>
+              <div class="question-grid">${wrongChips}</div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%; margin-top:10px;" type="submit">
+              ${isSecondAttempt ? "2차 제출하기" : (isAlreadyCompleted ? "수정 저장" : "제출하기 (+1점)")}
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    async function onSubmitHomeworkV6(e, hwId, isSecondAttempt) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const hw = (state.homeworkHistory || []).find((h) => h.id === hwId) || state.homework;
+      const pages = getHomeworkPages(hw);
+      const uploadedCount = pages.filter((p) => !!hwPagePhotos[String(p.page)]).length;
+
+      if (uploadedCount === 0 && !perfectFlag && wrongSet.size === 0 && hwQuestionSet.size === 0) {
+        showToast("사진을 첨부하거나 번호를 선택해 주세요.");
+        return;
+      }
+
+      const pct = pages.length > 0 ? Math.round((uploadedCount / pages.length) * 100) : 100;
+      const isCompleted = pages.length > 0 ? uploadedCount >= pages.length : true;
+      const wrongArr = perfectFlag ? [] : [...wrongSet].sort((a, b) => a - b);
+      const qArr = [...hwQuestionSet];
+      const photosCopy = { ...hwPagePhotos };
+      const firstPhoto = Object.values(photosCopy)[0] || "";
+      const submittedAt = nowStr();
+      const deadlineStr = hw.dueDate ? `${hw.dueDate} ${hw.dueTime || "23:59"}` : "";
+      const isLate = deadlineStr ? submittedAt > deadlineStr : false;
+      let awarded = 0;
+
+      await updateState((s) => {
+        const u = s.users.find((x) => x.id === user.id);
+        if (!u) return;
+        const existingIdx = s.submissions.findIndex(
+          (sub) => sub.studentId === u.id && (sub.homeworkId === hw.id || sub.homeworkTitle === hw.title)
+        );
+        if (existingIdx >= 0) {
+          const prev = s.submissions[existingIdx];
+          const wasCompleted = prev.firstCompletionPct === 100 || prev.secondCompletionPct === 100;
+          const mergedPhotos = { ...(prev.pagePhotos || {}), ...photosCopy };
+          const totalMergedUploaded = pages.filter((p) => !!mergedPhotos[String(p.page)]).length;
+          const mergedPct = pages.length > 0 ? Math.round((totalMergedUploaded / pages.length) * 100) : 100;
+          const mergedCompleted = pages.length > 0 ? totalMergedUploaded >= pages.length : true;
+          if (!wasCompleted && mergedCompleted) {
+            awarded = 1;
+            u.score = Number(u.score || 0) + 1;
+            u.streak = Number(u.streak || 0) + 1;
+            checkSixBoxAndSeason(u);
+          }
+          s.submissions[existingIdx] = {
+            ...prev,
+            wrongQuestions: wrongArr,
+            perfectScore: perfectFlag,
+            questionProblems: qArr,
+            pagePhotos: mergedPhotos,
+            photoDataUrl: firstPhoto || prev.photoDataUrl || "",
+            submittedAt,
+            secondSubmitted: isSecondAttempt || prev.secondSubmitted || false,
+            secondCompleted: mergedCompleted,
+            secondCompletionPct: (isSecondAttempt || (typeof prev.firstCompletionPct === "number" && prev.firstCompletionPct < 100)) ? mergedPct : prev.secondCompletionPct,
+            pointsAwarded: prev.pointsAwarded + awarded
+          };
+        } else {
+          if (isCompleted) {
+            awarded = 1;
+            u.score = Number(u.score || 0) + 1;
+            if (!isSecondAttempt) u.streak = Number(u.streak || 0) + 1;
+            checkSixBoxAndSeason(u);
+          }
+          s.submissions.unshift({
+            id: "sub-" + Date.now(),
+            studentId: u.id,
+            studentName: u.name,
+            classId: u.classId,
+            grade: u.grade,
+            homeworkId: hw.id,
+            homeworkTitle: hw.title,
+            unit: hw.unit || "기본 단원",
+            totalQuestions: Math.max(1, Number(hw.rangeEnd || 20) - Number(hw.rangeStart || 1) + 1),
+            isLate,
+            wrongQuestions: wrongArr,
+            perfectScore: perfectFlag,
+            questionProblems: qArr,
+            pagePhotos: photosCopy,
+            photoDataUrl: firstPhoto,
+            submittedAt,
+            firstCompletionPct: isSecondAttempt ? 0 : pct,
+            secondCompletionPct: isSecondAttempt ? pct : null,
+            secondCompleted: isSecondAttempt && isCompleted,
+            pointsAwarded: awarded
+          });
+        }
+      });
+
+      wrongSet.clear();
+      perfectFlag = false;
+      hwPagePhotos = {};
+      hwQuestionSet.clear();
+      incompleteTargetHwId = null;
+      showToast(awarded > 0 ? "제출 완료 (+1점)" : `기록 저장됨 (${pct}%)`);
+    }
+
+    function renderStudentHomework(user) {
+      const hw = state.homework;
+      const mine = (state.submissions || []).filter((s) => s.studentId === user.id);
+      return `
+        <div class="two-col">
+          ${renderHomeworkSubmitForm(user, hw, false)}
+          <div class="panel">
+            <div class="panel-title"><span>내 제출 내역 (${mine.length})</span></div>
+            ${mine.length === 0 ? `<div class="empty-state">제출 내역이 없습니다.</div>` : `
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${mine.map((m) => {
+                  const firstPct = typeof m.firstCompletionPct === "number" ? m.firstCompletionPct : 100;
+                  const secondPct = typeof m.secondCompletionPct === "number" ? m.secondCompletionPct : null;
+                  return `
+                    <div style="padding:12px 14px; border-radius:14px; background:var(--bg-card-dark); border:1px solid rgba(148,163,184,0.18);">
+                      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <strong>${esc(m.homeworkTitle)}</strong>
+                        <div>
+                          <span class="tag ${firstPct === 100 ? "tag-emerald" : "tag-rose"}">1차 ${firstPct}%</span>
+                          ${secondPct !== null ? `<span class="tag tag-cyan">2차 ${secondPct}%</span>` : ""}
+                          <span class="tag tag-amber">+${m.pointsAwarded}점</span>
+                        </div>
+                      </div>
+                      <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${esc(m.submittedAt)}</div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openIncompleteSubmit(hwId) {
+      incompleteTargetHwId = hwId;
+      hwPagePhotos = {};
+      hwQuestionSet.clear();
+      wrongSet.clear();
+      state.studentTab = "incomplete";
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderStudentIncompleteTab(user) {
+      const incompleteList = getIncompleteHomeworksForStudent(user.id);
+      const allHistory = Array.isArray(state.homeworkHistory) ? state.homeworkHistory : [];
+      const targetHw = incompleteTargetHwId ? allHistory.find((h) => h.id === incompleteTargetHwId) : null;
+
+      return `
+        <div class="panel">
+          <div class="panel-title"><span>미완성 과제</span><span class="tag ${incompleteList.length > 0 ? "tag-rose" : "tag-emerald"}">${incompleteList.length}건</span></div>
+          ${incompleteList.length === 0 ? `<div class="empty-state">미완성 과제가 없습니다.</div>` : `
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${incompleteList.map((hw) => {
+                const badge = getStudentHwCompletionBadge(hw, user.id);
+                return `
+                  <div style="padding:13px 15px; border-radius:15px; background:var(--bg-card-dark); border:1px solid rgba(251,113,133,0.35); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <div>
+                      <strong>${esc(hw.title)}</strong> <span class="tag ${badge.cls}">${badge.text}</span>
+                      <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${esc(formatPagesSummary(hw))}</div>
+                    </div>
+                    <button type="button" class="btn btn-cosmic btn-sm" onclick="openIncompleteSubmit('${escAttr(hw.id)}')">2차 제출</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `}
+        </div>
+        ${targetHw ? renderHomeworkSubmitForm(user, targetHw, true) : ""}
+      `;
+    }
+
+    async function chooseSixBox(idx) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const pickedId = FINAL_SIX_IDS[Math.floor(Math.random() * FINAL_SIX_IDS.length)];
+      const pickedStage = STAR_STAGES[pickedId];
+      await updateState((s) => {
+        const u = s.users.find((x) => x.id === user.id);
+        if (!u) return;
+        u.chosenSixStage = pickedId;
+        u.pendingBoxPick = false;
+        checkSixBoxAndSeason(u);
+      });
+      openModal(`
+        <div style="text-align:center;">
+          <div style="font-size:13px; color:#fde68a; font-weight:800;">상자 ${idx + 1} 결과</div>
+          <div style="margin:14px auto;">${renderStarSvg(pickedStage, 110)}</div>
+          <h3 style="font-size:22px; font-weight:900;">Level 6 ${esc(pickedStage.name)} ${pickedStage.emoji}</h3>
+          <button type="button" class="btn btn-primary" style="margin-top:16px; width:100%;" onclick="closeModal()">확인</button>
+        </div>
+      `);
+    }
+
+    function formatDurationSec(totalSec) {
+      const s = Math.max(0, Math.floor(Number(totalSec || 0)));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const p = (n) => String(n).padStart(2, "0");
+      return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`;
+    }
+
+    function formatMinutesLabel(sec) {
+      const mins = Math.round((Number(sec || 0) / 60) * 10) / 10;
+      if (mins >= 60) return `${Math.floor(mins / 60)}시간 ${Math.round(mins % 60)}분`;
+      return `${mins}분`;
+    }
+
+    function loadActiveTimer() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_TIMER_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveActiveTimer(obj) {
+      try {
+        if (!obj) localStorage.removeItem(ACTIVE_TIMER_KEY);
+        else localStorage.setItem(ACTIVE_TIMER_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    function getElapsedActiveSec(timerObj = loadActiveTimer()) {
+      if (!timerObj || !timerObj.running || !timerObj.startedAt) return 0;
+      return Math.max(0, Math.floor((Date.now() - Number(timerObj.startedAt)) / 1000));
+    }
+
+    function getUserSubjects(userId) {
+      const custom = (state.studySubjectsByUser && state.studySubjectsByUser[userId]) || [];
+      return [...new Set([...DEFAULT_SUBJECTS, ...custom])];
+    }
+
+    async function addCustomSubject(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const inp = document.getElementById("newSubjectInput");
+      const subj = String(inp && inp.value || "").trim();
+      if (!subj) return;
+      await updateState((s) => {
+        if (!s.studySubjectsByUser) s.studySubjectsByUser = {};
+        const prev = Array.isArray(s.studySubjectsByUser[user.id]) ? s.studySubjectsByUser[user.id] : [];
+        if (!prev.includes(subj) && !DEFAULT_SUBJECTS.includes(subj)) prev.push(subj);
+        s.studySubjectsByUser[user.id] = prev;
+      });
+      state.selectedSubject = subj;
+      if (inp) inp.value = "";
+      showToast(`'${subj}' 과목 추가됨`);
+    }
+
+    function startStudyTimer(subjectOverride = null) {
+      const user = getCurrentUser();
+      if (!user || user.role !== "student") return;
+      const selEl = document.getElementById("studySubjectSelect");
+      const subj = subjectOverride || (selEl && selEl.value) || state.selectedSubject || getUserSubjects(user.id)[0] || "수학";
+      state.selectedSubject = subj;
+      const existing = loadActiveTimer();
+      if (existing && existing.running && existing.userId === user.id) stopAndSaveStudyTimer(true);
+      saveActiveTimer({ userId: user.id, userName: user.name, subject: subj, startedAt: Date.now(), running: true });
+      renderDynamicIsland();
+      render();
+      showToast(`${subj} 순공 시작`);
+    }
+
+    async function stopAndSaveStudyTimer(silent = false) {
+      const t = loadActiveTimer();
+      if (!t || !t.running) {
+        saveActiveTimer(null);
+        renderDynamicIsland();
+        return;
+      }
+      const elapsedSec = getElapsedActiveSec(t);
+      saveActiveTimer(null);
+      renderDynamicIsland();
+      if (elapsedSec < 2) {
+        if (!silent) render();
+        return;
+      }
+      const now = new Date();
+      await updateState((s) => {
+        if (!Array.isArray(s.studySessions)) s.studySessions = [];
+        s.studySessions.unshift({
+          id: "st-" + Date.now(),
+          studentId: t.userId,
+          studentName: t.userName,
+          subject: t.subject || "수학",
+          seconds: elapsedSec,
+          monthKey: currentMonthKey(now),
+          dateKey: currentDateKey(now),
+          endedAt: nowStr()
+        });
+      });
+      if (!silent) showToast(`${t.subject} ${formatMinutesLabel(elapsedSec)} 저장됨`);
+    }
+
+    function renderDynamicIsland() {
+      const bar = document.getElementById("dynamicIslandBar");
+      if (!bar) return;
+      const user = getCurrentUser();
+      const t = loadActiveTimer();
+      if (!user || user.role !== "student" || !t || !t.running || t.userId !== user.id) {
+        bar.style.display = "none";
+        bar.innerHTML = "";
+        return;
+      }
+      bar.style.display = "inline-flex";
+      bar.innerHTML = `
+        <span class="island-pulse"></span>
+        <span>${esc(t.subject)}</span>
+        <span id="islandTimerText" style="color:#7dd3fc;">${formatDurationSec(getElapsedActiveSec(t))}</span>
+        <button type="button" class="btn btn-danger btn-sm" style="padding:3px 9px; font-size:11px; border-radius:999px;" onclick="stopAndSaveStudyTimer(false)">종료</button>
+      `;
+    }
+
+    function getStudentStudySeconds(studentId, monthKey = null) {
+      const saved = (state.studySessions || [])
+        .filter((s) => s.studentId === studentId && (!monthKey || s.monthKey === monthKey))
+        .reduce((acc, s) => acc + Number(s.seconds || 0), 0);
+      const t = loadActiveTimer();
+      let live = 0;
+      if (t && t.running && t.userId === studentId && (!monthKey || monthKey === currentMonthKey())) {
+        live = getElapsedActiveSec(t);
+      }
+      return saved + live;
+    }
+
+    function isMonthCompleted(monthKey, nowDate = new Date()) {
+      if (!monthKey || typeof monthKey !== "string") return false;
+      const [yStr, mStr] = monthKey.split("-");
+      const y = Number(yStr);
+      const m = Number(mStr);
+      if (!y || !m) return false;
+      return nowDate.getTime() > new Date(y, m, 0, 23, 59, 59, 999).getTime();
+    }
+
+    async function applyMonthlyTop1Bonus() {
+      const nowDate = new Date();
+      const curMonth = currentMonthKey(nowDate);
+      const approved = state.users.filter((u) => u.role === "student" && u.status === "approved");
+      if (approved.length === 0) return;
+      const completedMonths = new Set();
+      (state.studySessions || []).forEach((s) => {
+        if (s && s.monthKey && s.monthKey < curMonth && isMonthCompleted(s.monthKey, nowDate)) completedMonths.add(s.monthKey);
+      });
+      const pendingMonths = [...completedMonths].sort().filter((mk) => !(state.monthlyBonusClaimed && state.monthlyBonusClaimed[mk]));
+      if (pendingMonths.length === 0) return;
+
+      await updateState((s) => {
+        if (!s.monthlyBonusClaimed) s.monthlyBonusClaimed = {};
+        const checkNow = new Date();
+        const checkCurMonth = currentMonthKey(checkNow);
+        const approvedNow = s.users.filter((u) => u.role === "student" && u.status === "approved");
+        pendingMonths.forEach((mk) => {
+          if (mk >= checkCurMonth || !isMonthCompleted(mk, checkNow) || s.monthlyBonusClaimed[mk]) return;
+          const ranked = approvedNow
+            .map((u) => ({
+              user: u,
+              totalSec: (s.studySessions || []).filter((ss) => ss.studentId === u.id && ss.monthKey === mk).reduce((acc, ss) => acc + Number(ss.seconds || 0), 0)
+            }))
+            .filter((x) => x.totalSec > 0)
+            .sort((a, b) => b.totalSec - a.totalSec);
+          if (ranked.length === 0) return;
+          const winner = ranked[0].user;
+          winner.score = Number(winner.score || 0) + 10;
+          s.monthlyBonusClaimed[mk] = winner.id;
+          checkSixBoxAndSeason(winner);
+        });
+      });
+    }
+
+    function renderStudyTrackerTab(user) {
+      const monthKey = state.studyMonth || currentMonthKey();
+      const subjects = getUserSubjects(user.id);
+      const activeSubj = state.selectedSubject && subjects.includes(state.selectedSubject) ? state.selectedSubject : subjects[0];
+      const t = loadActiveTimer();
+      const isRunningMine = !!(t && t.running && t.userId === user.id);
+      const monthSessions = (state.studySessions || []).filter((s) => s.studentId === user.id && s.monthKey === monthKey);
+      const monthTotalSec = getStudentStudySeconds(user.id, monthKey);
+
+      const subjTotals = {};
+      subjects.forEach((sb) => { subjTotals[sb] = 0; });
+      monthSessions.forEach((s) => { subjTotals[s.subject || "기타"] = (subjTotals[s.subject || "기타"] || 0) + Number(s.seconds || 0); });
+      if (isRunningMine && currentMonthKey() === monthKey) subjTotals[t.subject || "수학"] = (subjTotals[t.subject || "수학"] || 0) + getElapsedActiveSec(t);
+      const maxSubjSec = Math.max(1, ...Object.values(subjTotals));
+
+      const [yStr, mStr] = monthKey.split("-");
+      const daysInMonth = new Date(Number(yStr) || 2026, Number(mStr) || 12, 0).getDate();
+      const dailySecMap = {};
+      monthSessions.forEach((s) => { if (s.dateKey) dailySecMap[s.dateKey] = (dailySecMap[s.dateKey] || 0) + Number(s.seconds || 0); });
+      if (isRunningMine && currentMonthKey() === monthKey) dailySecMap[currentDateKey()] = (dailySecMap[currentDateKey()] || 0) + getElapsedActiveSec(t);
+      const maxDaySec = Math.max(1, ...Object.values(dailySecMap));
+
+      const monthsSet = new Set([currentMonthKey(), monthKey]);
+      (state.studySessions || []).forEach((s) => { if (s.monthKey) monthsSet.add(s.monthKey); });
+      const monthsList = [...monthsSet].sort().reverse();
+
+      return `
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>⏱️ 순공 타이머</span><span class="tag ${isRunningMine ? "tag-emerald" : "tag-cyan"}">${isRunningMine ? "측정 중" : "대기 중"}</span></div>
+            <div class="form-group">
+              <label class="form-label" for="studySubjectSelect">과목</label>
+              <select class="select" id="studySubjectSelect" onchange="state.selectedSubject = this.value; render();">
+                ${subjects.map((sb) => `<option value="${escAttr(sb)}" ${sb === activeSubj ? "selected" : ""}>${esc(sb)}</option>`).join("")}
+              </select>
+            </div>
+            <div style="padding:16px; border-radius:16px; background:var(--bg-card-dark); border:1px solid rgba(56,189,248,0.3); text-align:center; margin-bottom:14px;">
+              <div id="mainTimerClock" style="font-size:32px; font-weight:900;">${formatDurationSec(isRunningMine ? getElapsedActiveSec(t) : 0)}</div>
+              <div style="display:flex; gap:8px; justify-content:center; margin-top:10px;">
+                ${!isRunningMine
+                  ? `<button type="button" class="btn btn-cosmic" onclick="startStudyTimer()">시작</button>`
+                  : `<button type="button" class="btn btn-danger" onclick="stopAndSaveStudyTimer(false)">종료 및 저장</button>`
+                }
+              </div>
+            </div>
+            <form onsubmit="addCustomSubject(event)">
+              <div style="display:flex; gap:8px;">
+                <input class="input" id="newSubjectInput" type="text" placeholder="과목 추가" required />
+                <button class="btn btn-primary btn-sm" type="submit">추가</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>📊 과목별 순공 (${formatMinutesLabel(monthTotalSec)})</span>
+              <select class="select" style="width:auto; padding:5px 10px; font-size:12.5px;" onchange="state.studyMonth = this.value; render();">
+                ${monthsList.map((mk) => `<option value="${mk}" ${mk === monthKey ? "selected" : ""}>${mk}</option>`).join("")}
+              </select>
+            </div>
+            ${Object.entries(subjTotals).map(([sb, sec]) => {
+              const pct = Math.min(100, Math.round((sec / maxSubjSec) * 100));
+              return `
+                <div class="bar-row">
+                  <div class="bar-row-top"><span>${esc(sb)}</span><span>${formatMinutesLabel(sec)}</span></div>
+                  <div class="bar-bg"><div class="bar-fill-cyan" style="width:${pct}%;"></div></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>🗓️ 일별 기록 (${esc(monthKey)})</span></div>
+          <div class="heatmap-grid">
+            ${Array.from({ length: daysInMonth }, (_, idx) => {
+              const day = idx + 1;
+              const dKey = `${monthKey}-${String(day).padStart(2, "0")}`;
+              const dSec = dailySecMap[dKey] || 0;
+              const ratio = dSec > 0 ? Math.min(1, dSec / maxDaySec) : 0;
+              const bg = dSec > 0 ? `rgba(168, 85, 247, ${(0.22 + ratio * 0.72).toFixed(2)})` : "rgba(15, 23, 42, 0.65)";
+              return `
+                <div class="heat-cell" style="background:${bg};">
+                  <div style="font-weight:800;">${day}일</div>
+                  <div style="font-size:10px;">${dSec > 0 ? `${Math.max(1, Math.round(dSec / 60))}m` : "-"}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRanking(highlightUserId = null) {
+      const rankMetric = state.rankMetric || "score";
+      const rankScope = state.rankScope || "ALL";
+      const mKey = state.studyMonth || currentMonthKey();
+      const approvedAll = state.users.filter((u) => u.role === "student" && u.status === "approved");
+
+      let list = [...approvedAll]
+        .filter((u) => state.rankingClassFilter === "ALL" || u.classId === state.rankingClassFilter)
+        .filter((u) => state.rankingGradeFilter === "ALL" || u.grade === state.rankingGradeFilter);
+
+      if (rankMetric === "study") list.sort((a, b) => getStudentStudySeconds(b.id, mKey) - getStudentStudySeconds(a.id, mKey));
+      else list.sort(compareStudentsForRank);
+
+      const isAdminView = getCurrentUser() && getCurrentUser().role === "admin";
+
+      return `
+        <div class="panel">
+          <div class="panel-title"><span>순위</span><span class="tag tag-cyan">${list.length}명</span></div>
+          <div class="rank-mode-tabs">
+            <button type="button" class="seg-btn ${rankScope === "ALL" ? "active" : ""}" onclick="state.rankScope='ALL'; state.rankingClassFilter='ALL'; state.rankingGradeFilter='ALL'; render();">전체</button>
+            <button type="button" class="seg-btn ${rankScope === "CLASS" ? "active" : ""}" onclick="state.rankScope='CLASS'; render();">반별</button>
+            <button type="button" class="seg-btn ${rankScope === "GRADE" ? "active" : ""}" onclick="state.rankScope='GRADE'; render();">학년별</button>
+          </div>
+          <div class="filter-bar">
+            <select class="select" style="width:auto;" onchange="state.rankMetric=this.value; render();">
+              <option value="score" ${rankMetric === "score" ? "selected" : ""}>점수 순위</option>
+              <option value="study" ${rankMetric === "study" ? "selected" : ""}>순공 시간 순위</option>
+            </select>
+            <select class="select" style="width:auto;" onchange="state.rankingClassFilter=this.value; render();">
+              <option value="ALL">전체 반</option>
+              ${state.classes.map((c) => `<option value="${c.id}" ${state.rankingClassFilter === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+            </select>
+            <select class="select" style="width:auto;" onchange="state.rankingGradeFilter=this.value; render();">
+              <option value="ALL">전체 학년</option>
+              ${GRADE_OPTIONS.map((g) => `<option value="${g}" ${state.rankingGradeFilter === g ? "selected" : ""}>${g}</option>`).join("")}
+            </select>
+          </div>
+          <div class="rank-table-wrap">
+            <table>
+              <thead>
+                <tr><th>순위</th><th>이름</th><th>학년/반</th><th>점수</th><th>순공</th><th>단계</th></tr>
+              </thead>
+              <tbody>
+                ${list.map((st, idx) => {
+                  const stage = getStudentStage(st);
+                  const cls = getClassById(st.classId);
+                  return `
+                    <tr class="${st.id === highlightUserId ? "me-row" : ""}">
+                      <td style="font-weight:900;">${idx + 1}위</td>
+                      <td>${isAdminView ? `<button type="button" class="student-link-btn" onclick="openStudentDetailModal('${st.id}')">${esc(st.name)}</button>` : `<strong>${esc(st.name)}</strong>`} ${stage.emoji}</td>
+                      <td>${esc(st.grade)} · ${esc(cls.name)}</td>
+                      <td style="font-weight:800; color:#fde68a;">${st.score}점</td>
+                      <td>${formatMinutesLabel(getStudentStudySeconds(st.id, mKey))}</td>
+                      <td><span class="tag tag-amber">Lv.${stage.level} ${esc(stage.name)}</span></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCodex(currentStage) {
+      const stages = Object.values(STAR_STAGES).sort((a, b) => a.level - b.level || a.minScore - b.minScore);
+      return `
+        <div class="panel">
+          <div class="panel-title"><span>별 진화 단계</span></div>
+          <div class="codex-grid">
+            ${stages.map((st) => `
+              <div class="codex-card ${currentStage && currentStage.id === st.id ? "current-stage" : ""}">
+                <div style="display:flex; justify-content:space-between;"><span class="tag tag-amber">Lv.${st.level} ${st.emoji}</span><span>${st.minScore}점~</span></div>
+                <div style="display:flex; align-items:center; gap:10px;">${renderStarSvg(st, 52)}<strong>${esc(st.name)}</strong></div>
+                <p style="font-size:12px; color:#cbd5e1;">${esc(st.desc)}</p>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProfilePanel(user) {
+      const isAdmin = user.role === "admin";
+      const stage = getStudentStage(user);
+      const cls = getClassById(user.classId);
+      return `
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>프로필</span><span class="tag ${isAdmin ? "tag-amber" : "tag-cyan"}">${isAdmin ? "관리자" : "학생"}</span></div>
+            <div style="display:flex; align-items:center; gap:14px; padding:14px; border-radius:16px; background:var(--bg-card-dark); margin-bottom:14px;">
+              ${isAdmin ? `<div style="font-size:32px;">🛡️</div>` : renderStarSvg(stage, 56)}
+              <div>
+                <div style="font-size:19px; font-weight:900;">${esc(user.name)}</div>
+                <div style="font-size:12.5px; color:var(--text-muted);">${esc(user.username)} ${!isAdmin ? `· ${esc(user.grade)} · ${esc(cls.name)} · ${user.score}점` : ""}</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-danger" style="width:100%;" onclick="logout()">로그아웃</button>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>비밀번호 변경</span></div>
+            <form onsubmit="onChangePassword(event)">
+              <div class="form-group"><label class="form-label" for="curPwInput">현재 비밀번호</label><input class="input" id="curPwInput" type="password" required /></div>
+              <div class="form-group"><label class="form-label" for="newPwInput">새 비밀번호</label><input class="input" id="newPwInput" type="password" minlength="4" required /></div>
+              <div class="form-group"><label class="form-label" for="newPwConfirmInput">새 비밀번호 확인</label><input class="input" id="newPwConfirmInput" type="password" minlength="4" required /></div>
+              <button class="btn btn-primary" style="width:100%;" type="submit">변경 저장</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    async function onChangePassword(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const curPw = String(document.getElementById("curPwInput").value || "").trim();
+      const newPw = String(document.getElementById("newPwInput").value || "").trim();
+      const confirmPw = String(document.getElementById("newPwConfirmInput").value || "").trim();
+      if (curPw !== String(user.password || "")) return showToast("현재 비밀번호가 다릅니다.");
+      if (newPw !== confirmPw) return showToast("새 비밀번호가 일치하지 않습니다.");
+      await updateState((s) => {
+        const target = s.users.find((u) => u.id === user.id);
+        if (target) target.password = newPw;
+      });
+      showToast("비밀번호가 변경되었습니다.");
+    }
+
+    function renderAdmin(root) {
+      const pending = state.users.filter((u) => u.role === "student" && u.status === "pending");
+      const approved = state.users.filter((u) => u.role === "student" && u.status === "approved");
+      let body = "";
+      if (state.adminTab === "students") body = renderAdminStudents(pending, approved);
+      else if (state.adminTab === "exams") body = renderAdminExams(approved);
+      else if (state.adminTab === "classes") body = renderAdminClasses();
+      else if (state.adminTab === "homework") body = renderAdminHomework();
+      else if (state.adminTab === "ranking") body = renderRanking(null);
+      else body = renderProfilePanel(getCurrentUser());
+
+      root.innerHTML = `
+        <div class="panel">
+          <div class="panel-title">
+            <span>관리</span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="pullFromSupabase(false)">새로고침</button>
+          </div>
+        </div>
+        ${body}
+      `;
+    }
+
+    function setAdminTab(tab) {
+      state.adminTab = tab;
+      saveLocalCache(state);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function toggleStudentMore(studentId) {
+      if (expandedStudentIds.has(studentId)) expandedStudentIds.delete(studentId);
+      else expandedStudentIds.add(studentId);
+      render();
+    }
+
+    function renderAdminStudents(pending, approved) {
+      return `
+        <div class="panel">
+          <div class="panel-title"><span>가입 승인 대기 (${pending.length})</span></div>
+          ${pending.length === 0 ? `<div class="empty-state">대기 중인 학생이 없습니다.</div>` : `
+            <div class="rank-table-wrap">
+              <table>
+                <thead><tr><th>이름</th><th>아이디</th><th>학년</th><th>반</th><th>처리</th></tr></thead>
+                <tbody>
+                  ${pending.map((u) => `
+                    <tr>
+                      <td><strong>${esc(u.name)}</strong></td>
+                      <td><code>${esc(u.username)}</code></td>
+                      <td>${esc(u.grade)}</td>
+                      <td>${esc(getClassById(u.classId).name)}</td>
+                      <td>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="approveUser('${u.id}')">승인</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="rejectUser('${u.id}')">거절</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>학생 목록 (${approved.length})</span></div>
+          ${state.classes.map((cls) => {
+            const clsStudents = approved.filter((u) => u.classId === cls.id).sort(compareStudentsForRank);
+            return `
+              <div class="class-section-card">
+                <div style="margin-bottom:10px;"><strong>${esc(cls.name)}</strong> <span class="tag tag-cyan">${clsStudents.length}명</span></div>
+                ${clsStudents.length === 0 ? `<div class="empty-state" style="padding:12px;">학생 없음</div>` : clsStudents.map((st) => {
+                  const stage = getStudentStage(st);
+                  const isOpen = expandedStudentIds.has(st.id);
+                  return `
+                    <div class="class-student-item">
+                      <div class="class-student-top">
+                        <div>
+                          <button type="button" class="student-link-btn" onclick="openStudentDetailModal('${st.id}')">${esc(st.name)} ${stage.emoji}</button>
+                          <span style="font-size:12px; color:var(--text-muted); margin-left:6px;">${esc(st.grade)} · ${st.score}점</span>
+                        </div>
+                        <button type="button" class="btn btn-cosmic btn-sm" onclick="openPromoteModal('${st.id}')">월반</button>
+                      </div>
+                      <button type="button" class="more-toggle-btn" onclick="toggleStudentMore('${st.id}')">${isOpen ? "접기" : "더보기"}</button>
+                      ${isOpen ? `
+                        <div class="student-more-drawer" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                          <input type="number" id="admScore_${st.id}" value="${st.score}" class="input" style="width:84px; padding:6px 9px;" />
+                          <button type="button" class="btn btn-primary btn-sm" onclick="saveScore('${st.id}')">점수 저장</button>
+                          <button type="button" class="btn btn-danger btn-sm" onclick="deleteStudent('${st.id}')">삭제</button>
+                        </div>
+                      ` : ""}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    async function approveUser(id) {
+      await updateState((s) => { const u = s.users.find((x) => x.id === id); if (u) u.status = "approved"; });
+      showToast("승인되었습니다.");
+    }
+
+    async function rejectUser(id) {
+      await updateState((s) => { s.users = s.users.filter((x) => x.id !== id); });
+      showToast("거절되었습니다.");
+    }
+
+    async function saveScore(id) {
+      const el = document.getElementById("admScore_" + id);
+      if (!el) return;
+      const val = Math.max(0, Number(el.value || 0));
+      await updateState((s) => {
+        const u = s.users.find((x) => x.id === id);
+        if (!u) return;
+        u.score = val;
+        if (val < 30) { u.chosenSixStage = null; u.pendingBoxPick = false; }
+        else checkSixBoxAndSeason(u);
+      });
+      showToast("점수 저장됨");
+    }
+
+    async function deleteStudent(id) {
+      await updateState((s) => {
+        s.users = s.users.filter((x) => x.id !== id);
+        s.submissions = (s.submissions || []).filter((sub) => sub.studentId !== id);
+      });
+      expandedStudentIds.delete(id);
+      showToast("삭제되었습니다.");
+    }
+
+    function openPromoteModal(id) {
+      const st = state.users.find((x) => x.id === id && x.role === "student");
+      if (!st) return;
+      openModal(`
+        <div>
+          <h3 style="font-size:18px; font-weight:900; margin-bottom:12px;">${esc(st.name)} 월반</h3>
+          <form onsubmit="confirmPromote(event, '${st.id}')">
+            <div class="form-group">
+              <label class="form-label" for="promoteGradeSel">학년</label>
+              <select class="select" id="promoteGradeSel">
+                ${GRADE_OPTIONS.map((g) => `<option value="${g}" ${g === st.grade ? "selected" : ""}>${g}</option>`).join("")}
+              </select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-ghost" style="flex:1;" onclick="closeModal()">취소</button>
+              <button type="submit" class="btn btn-cosmic" style="flex:1;">저장</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    async function confirmPromote(e, id) {
+      e.preventDefault();
+      const targetGrade = document.getElementById("promoteGradeSel").value;
+      await updateState((s) => {
+        const u = s.users.find((x) => x.id === id);
+        if (u) u.grade = targetGrade;
+      });
+      closeModal();
+      showToast("월반 처리되었습니다.");
+    }
+
+    function renderAdminExams(approved) {
+      const selectedExam = state.exams.find((e) => e.id === state.selectedExamId) || state.exams[0] || null;
+      const selectedStats = selectedExam ? getExamStats(selectedExam) : null;
+      return `
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>시험 등록</span></div>
+            <form onsubmit="onCreateExam(event)">
+              <div class="form-group"><label class="form-label" for="examTitleInput">시험명</label><input class="input" id="examTitleInput" type="text" required /></div>
+              <div class="two-col" style="gap:10px;">
+                <div class="form-group"><label class="form-label" for="examDateInput">날짜</label><input class="input" id="examDateInput" type="date" value="${nowStr().slice(0, 10)}" required /></div>
+                <div class="form-group"><label class="form-label" for="examMaxInput">만점</label><input class="input" id="examMaxInput" type="number" value="100" required /></div>
+              </div>
+              <div class="form-group"><label class="form-label" for="examUnitInput">단원</label><input class="input" id="examUnitInput" type="text" required /></div>
+              <div class="form-group">
+                <label class="form-label">학생 점수</label>
+                ${approved.map((st) => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span>${esc(st.name)}</span>
+                    <input type="number" step="0.5" id="newExamScore_${st.id}" class="input" style="width:90px; padding:6px 8px;" />
+                  </div>
+                `).join("")}
+              </div>
+              <button class="btn btn-cosmic" style="width:100%;" type="submit">저장</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>시험 목록 (${state.exams.length})</span></div>
+            ${state.exams.map((ex) => {
+              const st = getExamStats(ex);
+              return `
+                <div onclick="state.selectedExamId='${ex.id}'; render();" style="padding:12px; border-radius:12px; background:var(--bg-card-dark); border:1px solid rgba(148,163,184,0.2); margin-bottom:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
+                  <div><strong>${esc(ex.title)}</strong> <span style="font-size:12px; color:var(--text-muted);">${esc(ex.examDate)}</span></div>
+                  <span class="tag tag-amber">평균 ${st.avg}점</span>
+                </div>
+              `;
+            }).join("")}
+            ${selectedExam && selectedStats ? `
+              <div style="margin-top:12px; font-size:13px;">평균 ${selectedStats.avg}점 · 응시 ${selectedStats.count}명</div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    async function onCreateExam(e) {
+      e.preventDefault();
+      const title = document.getElementById("examTitleInput").value.trim();
+      const examDate = document.getElementById("examDateInput").value;
+      const maxScore = Math.max(1, Number(document.getElementById("examMaxInput").value || 100));
+      const unit = document.getElementById("examUnitInput").value.trim() || "종합";
+      const scores = {};
+      state.users.filter((u) => u.role === "student" && u.status === "approved").forEach((st) => {
+        const inp = document.getElementById("newExamScore_" + st.id);
+        if (inp && inp.value !== "") scores[st.id] = Number(inp.value);
+      });
+      const newId = "exam-" + Date.now();
+      await updateState((s) => {
+        s.exams.unshift({ id: newId, title, examDate, maxScore, unit, scores });
+        s.selectedExamId = newId;
+      });
+      showToast("시험 저장됨");
+    }
+
+    function renderAdminClasses() {
+      return `
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>반 추가</span></div>
+            <form onsubmit="onAddClass(event)">
+              <div class="form-group"><label class="form-label" for="newClassInput">반 이름</label><input class="input" id="newClassInput" type="text" required /></div>
+              <button class="btn btn-cosmic" style="width:100%;" type="submit">추가</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>반 목록 (${state.classes.length})</span></div>
+            ${state.classes.map((c) => `
+              <div style="padding:12px; border-radius:12px; background:var(--bg-card-dark); border:1px solid rgba(148,163,184,0.2); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                <strong>${esc(c.name)}</strong>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeClass('${c.id}')">삭제</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    async function onAddClass(e) {
+      e.preventDefault();
+      const el = document.getElementById("newClassInput");
+      const name = el.value.trim();
+      if (!name) return;
+      await updateState((s) => {
+        s.classes.push({ id: "cls-" + Date.now(), name, season: 1, seasonEnded: false, championName: "" });
+      });
+      el.value = "";
+      showToast("반 추가됨");
+    }
+
+    async function removeClass(classId) {
+      await updateState((s) => { s.classes = s.classes.filter((c) => c.id !== classId); });
+      showToast("반 삭제됨");
+    }
+
+    function renderAdminHomework() {
+      const hw = state.homework;
+      const subs = state.submissions || [];
+      return `
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-title"><span>숙제 설정</span></div>
+            <form onsubmit="onSaveHomework(event)">
+              <div class="form-group"><label class="form-label" for="admHwTitle">제목</label><input class="input" id="admHwTitle" type="text" value="${escAttr(hw.title)}" required /></div>
+              <div class="form-group"><label class="form-label" for="admHwUnit">단원</label><input class="input" id="admHwUnit" type="text" value="${escAttr(hw.unit || "")}" required /></div>
+              <div class="form-group"><label class="form-label" for="admHwPagesText">페이지/범위</label><input class="input" id="admHwPagesText" type="text" placeholder="예: 133쪽: 285-290, 134쪽: 291-295" value="${escAttr(hw.pagesText || "")}" /></div>
+              <div class="two-col" style="gap:10px;">
+                <div class="form-group"><label class="form-label" for="admHwDue">마감일</label><input class="input" id="admHwDue" type="date" value="${escAttr(hw.dueDate || "")}" /></div>
+                <div class="form-group"><label class="form-label" for="admHwDueTime">마감 시간</label><input class="input" id="admHwDueTime" type="time" value="${escAttr(hw.dueTime || "23:59")}" /></div>
+              </div>
+              <div class="two-col" style="gap:10px;">
+                <div class="form-group"><label class="form-label" for="admHwStart">시작 번호</label><input class="input" id="admHwStart" type="number" value="${hw.rangeStart}" required /></div>
+                <div class="form-group"><label class="form-label" for="admHwEnd">끝 번호</label><input class="input" id="admHwEnd" type="number" value="${hw.rangeEnd}" required /></div>
+              </div>
+              <div class="form-group"><label class="form-label" for="admHwNotice">안내</label><textarea class="textarea" id="admHwNotice" required>${esc(hw.notice)}</textarea></div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:12px;">
+                <input type="checkbox" id="admHwSendNotif" checked />
+                <span>학생 알림 발송</span>
+              </label>
+              <button class="btn btn-primary" style="width:100%;" type="submit">저장</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><span>제출물 (${subs.length})</span></div>
+            ${subs.length === 0 ? `<div class="empty-state">제출물이 없습니다.</div>` : subs.map((sub) => `
+              <div style="padding:12px; border-radius:12px; background:var(--bg-card-dark); border:1px solid rgba(148,163,184,0.18); margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between;">
+                  <button type="button" class="student-link-btn" onclick="openStudentDetailModal('${sub.studentId}')">${esc(sub.studentName)}</button>
+                  <span class="tag tag-amber">+${sub.pointsAwarded}점</span>
+                </div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${esc(sub.homeworkTitle)} · ${esc(sub.submittedAt)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    async function onSaveHomework(e) {
+      e.preventDefault();
+      const title = document.getElementById("admHwTitle").value.trim();
+      const unit = document.getElementById("admHwUnit").value.trim() || "기본 단원";
+      const dueDate = document.getElementById("admHwDue").value;
+      const dueTime = document.getElementById("admHwDueTime").value || "23:59";
+      const rangeStart = Math.max(1, Number(document.getElementById("admHwStart").value || 1));
+      const rangeEnd = Math.max(rangeStart, Number(document.getElementById("admHwEnd").value || rangeStart));
+      const pagesText = document.getElementById("admHwPagesText").value.trim();
+      const notice = document.getElementById("admHwNotice").value.trim();
+      const sendNotif = document.getElementById("admHwSendNotif").checked;
+      const pages = parseHwPagesInput(pagesText, rangeStart, rangeEnd);
+      const hwId = "hw-" + Date.now();
+      const hwObj = { id: hwId, title, unit, dueDate, dueTime, rangeStart, rangeEnd, pagesText, pages, notice };
+
+      await updateState((s) => {
+        s.homework = hwObj;
+        if (!Array.isArray(s.homeworkHistory)) s.homeworkHistory = [];
+        s.homeworkHistory.unshift(hwObj);
+        if (sendNotif) {
+          if (!Array.isArray(s.hwNotifications)) s.hwNotifications = [];
+          s.hwNotifications.unshift({
+            id: "notif-" + Date.now(),
+            hwId,
+            title: `새 숙제: ${title}`,
+            body: `${formatPagesSummary(hwObj)} · 마감 ${formatDueDisplay(hwObj)}`,
+            createdAt: nowStr(),
+            readBy: {}
+          });
+        }
+      });
+      showToast("숙제가 저장되었습니다.");
+    }
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escAttr(s) {
+      return esc(s).replace(/'/g, "&#39;");
+    }
+
+    function nowStr() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function initStars() {
+      const layer = document.getElementById("starsLayer");
+      if (!layer || layer.children.length > 0) return;
+      for (let i = 0; i < 60; i++) {
+        const dot = document.createElement("div");
+        dot.className = "star-dot";
+        const sz = (i % 3) + 1.5;
+        dot.style.width = sz + "px";
+        dot.style.height = sz + "px";
+        dot.style.left = ((i * 37) % 100) + "%";
+        dot.style.top = ((i * 53) % 100) + "%";
+        dot.style.setProperty("--dur", (3 + (i % 5)) + "s");
+        dot.style.setProperty("--op", (0.25 + ((i % 6) * 0.12)).toFixed(2));
+        layer.appendChild(dot);
+      }
+    }
+
+    function render() {
+      initStars();
+      const root = document.getElementById("appRoot");
+      const user = getCurrentUser();
+      renderBottomNav(user);
+      if (!user) {
+        renderAuth(root);
+        return;
+      }
+      renderDynamicIsland();
+      if (user.role === "admin") renderAdmin(root);
+      else renderStudent(root, user);
+    }
+
+    function recordStudentVisitIfNeeded() {
+      const user = getCurrentUser();
+      if (!user || user.role !== "student") return;
+      const dKey = currentDateKey();
+      if (!(state.visitLogs || []).some((v) => v.studentId === user.id && v.dateKey === dKey)) {
+        updateState((s) => {
+          if (!Array.isArray(s.visitLogs)) s.visitLogs = [];
+          s.visitLogs.unshift({ id: "vis-" + Date.now(), studentId: user.id, dateKey: dKey, visitedAt: nowStr() });
+        }, false);
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        const t = loadActiveTimer();
+        if (t && t.running) stopAndSaveStudyTimer(true);
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      const t = loadActiveTimer();
+      if (t && t.running) {
+        const sec = getElapsedActiveSec(t);
+        if (sec >= 2) {
+          const payload = extractSharedPayload(state);
+          const now = new Date();
+          payload.studySessions.unshift({
+            id: "st-" + Date.now(),
+            studentId: t.userId,
+            studentName: t.userName,
+            subject: t.subject || "수학",
+            seconds: sec,
+            monthKey: currentMonthKey(now),
+            dateKey: currentDateKey(now),
+            endedAt: nowStr()
+          });
+          saveLocalCache({ ...state, ...payload });
+        }
+        saveActiveTimer(null);
+      }
+    });
+
+    setInterval(() => {
+      const t = loadActiveTimer();
+      if (t && t.running) {
+        const sec = getElapsedActiveSec(t);
+        const islandEl = document.getElementById("islandTimerText");
+        if (islandEl) islandEl.textContent = formatDurationSec(sec);
+        const mainEl = document.getElementById("mainTimerClock");
+        if (mainEl) mainEl.textContent = formatDurationSec(sec);
+      }
+    }, 1000);
+
+    render();
+    recordStudentVisitIfNeeded();
+    pullFromSupabase(true).then(() => applyMonthlyTop1Bonus());
+    setInterval(() => {
+      pullFromSupabase(true).then(() => applyMonthlyTop1Bonus());
+    }, 15000);
+  </script>
+</body>
+</html>
